@@ -639,7 +639,11 @@ export const LicenseStatsManager: React.FC<LicenseStatsManagerProps> = ({ games 
         notify('Eksport qilish uchun litsenziyalar mavjud emas', 'error');
         return;
       }
-      const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const esc = (v: unknown) => {
+        const s = String(v ?? '');
+        const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+        return `"${safe.replace(/"/g, '""')}"`;
+      };
       const headers = [
         'Litsenziya ID', 'O‘yin nomi', 'O‘yin ID', 'Foydalanuvchi ismi', 'Foydalanuvchi emaili',
         'Foydalanuvchi UID', 'Litsenziya holati', 'Manba', 'To‘langan summa', 'Kompyuterga bog‘langanmi',

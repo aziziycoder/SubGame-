@@ -108,6 +108,17 @@ export function normalizeGameData(game: Game): Game {
 }
 
 /**
+ * Fetch all games with raw download URLs for the Admin Panel.
+ */
+export async function getAdminGames(): Promise<Game[]> {
+  const backendGames = await apiRequest<Game[]>('api/v1/games/admin/manage/');
+  if (backendGames && Array.isArray(backendGames)) {
+    return backendGames.map((g) => normalizeGameData(g));
+  }
+  return [];
+}
+
+/**
  * Fetch all games from the backend, falling back to the bundled seed when it is unreachable.
  */
 export async function getGames(): Promise<Game[]> {
@@ -185,7 +196,7 @@ export async function deleteGame(id: string): Promise<{ success: boolean; error?
  */
 export async function syncInitialGames(forceOverwrite = false): Promise<{ success: boolean; count: number; error?: string }> {
   try {
-    const existing = await apiRequest<Game[]>('api/v1/games/');
+    const existing = await apiRequest<Game[]>('api/v1/games/admin/manage/');
     const existingIds = new Set(existing.map((g) => g.id));
 
     let count = 0;

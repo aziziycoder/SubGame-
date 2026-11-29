@@ -30,8 +30,15 @@ export const ClickPaymentModal: React.FC<ClickPaymentModalProps> = ({
     try {
       const order = await createClickOrder({ game, edition });
 
+      // Validate redirect target is an official HTTPS Click checkout domain
+      const parsed = new URL(order.clickUrl);
+      const allowedClickHosts = ['my.click.uz', 'checkout.click.uz'];
+      if (parsed.protocol !== 'https:' || !allowedClickHosts.includes(parsed.hostname.toLowerCase())) {
+        throw new Error('To‘lov havolasi noto‘g‘ri manzilga yo‘naltirildi.');
+      }
+
       // Redirect to official Click payment gateway
-      window.location.href = order.clickUrl;
+      window.location.href = parsed.toString();
     } catch (err: any) {
       console.error(err);
       setError(err?.message || 'Buyurtma yaratishda xatolik yuz berdi.');

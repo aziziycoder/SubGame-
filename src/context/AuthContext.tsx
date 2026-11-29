@@ -3,24 +3,9 @@ import type { GameLicense, UserProfile } from '../types/auth';
 import { ApiError, apiRequest, clearTokens, getAccessToken, setTokens } from '../services/apiClient';
 import { requestGoogleAccessToken } from '../services/googleSignIn';
 
-export const ADMIN_EMAILS = [
-  'azizbekgulomovweb@gmail.com',
-  'imuz21029@gmail.com'
-];
-
 const USER_STORAGE_KEY = 'subgame_auth_user';
-const LOCAL_DUB_LICENSES_KEY = 'subgame_local_dub_licenses';
 
 export type LicenseEdition = 'subtitle' | 'dubbing';
-
-function readLocalDubLicenses(): Record<string, GameLicense> {
-  try {
-    const raw = localStorage.getItem(LOCAL_DUB_LICENSES_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -63,16 +48,17 @@ function readCachedUser(): UserProfile | null {
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(readCachedUser);
+  const [serverVerifiedAdmin, setServerVerifiedAdmin] = useState(false);
   const [loading, setLoading] = useState(() => Boolean(getAccessToken()));
   const [licenses, setLicenses] = useState<Record<string, GameLicense>>({});
 
-  const isEmailAdmin = Boolean(user?.email && ADMIN_EMAILS.some((e) => e.toLowerCase() === user.email?.toLowerCase()));
-  const isAdmin = isEmailAdmin || Boolean(user?.role === 'admin' || user?.isAdmin === true);
+  const isAdmin = serverVerifiedAdmin && Boolean(user?.role === 'admin' || user?.isAdmin === true);
 
   const clearSession = useCallback(() => {
     clearTokens();
     localStorage.removeItem(USER_STORAGE_KEY);
     setUser(null);
+    setServerVerifiedAdmin(false);
     setLicenses({});
   }, []);
 
@@ -80,18 +66,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const profile = toUserProfile(raw);
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(profile));
     setUser(profile);
+    setServerVerifiedAdmin(Boolean(profile.isAdmin));
   }, []);
 
   const refreshLicenses = useCallback(async () => {
     try {
       const remote = await apiRequest<Record<string, GameLicense>>('api/v1/licenses/my/');
-      setLicenses({ ...readLocalDubLicenses(), ...remote });
+      setLicenses(remote || {});
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         clearSession();
       } else {
         console.warn('Could not load licenses:', err);
-        setLicenses((prev) => ({ ...readLocalDubLicenses(), ...prev }));
       }
     }
   }, [clearSession]);
@@ -181,32 +167,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return { success: true };
     } catch (error: any) {
-      // Local fallback for dubbing edition when remote backend has not yet registered __dub records
-      if (edition === 'dubbing') {
-        const localLic: GameLicense = {
-          id: `${user?.uid || 'local'}_${targetKey}`,
-          userId: user?.uid || 'local',
-          userEmail: user?.email || '',
-          userName: user?.displayName || undefined,
-          gameId: targetKey,
-          gameTitle: `${gameTitle} (Dublyaj)`,
-          gameSlug: targetSlugKey,
-          status: 'active',
-          createdAt: new Date().toISOString(),
-        };
-        const stored = readLocalDubLicenses();
-        stored[targetKey] = localLic;
-        stored[targetSlugKey] = localLic;
-        try {
-          localStorage.setItem(LOCAL_DUB_LICENSES_KEY, JSON.stringify(stored));
-        } catch {}
-        setLicenses((prev) => ({
-          ...prev,
-          [targetKey]: localLic,
-          [targetSlugKey]: localLic,
-        }));
-        return { success: true };
-      }
       console.error('Error claiming license:', error);
       return { success: false, message: error?.message || 'Litsenziyani olishda xatolik yuz berdi.' };
     }

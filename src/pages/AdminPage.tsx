@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 import { uploadAdminFile } from '../services/apiClient';
 import {
-  getGames,
+  getAdminGames,
   createGame,
   updateGame,
   deleteGame,
@@ -481,7 +481,7 @@ export const AdminPage: React.FC = () => {
   const loadGames = async () => {
     setLoading(true);
     try {
-      const data = await getGames();
+      const data = await getAdminGames();
       setGames(data);
     } catch (err) {
       console.error('Failed to load games:', err);
