@@ -1673,7 +1673,7 @@ export const AdminPage: React.FC = () => {
                     </label>
 
                     {formData.hasDubbing && (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div>
                           <label className="block text-[10px] text-gray-400 mb-1">Dublyaj turi</label>
                           <select
@@ -1696,20 +1696,30 @@ export const AdminPage: React.FC = () => {
                           />
                         </div>
                         <div>
+                          <label className="block text-[10px] text-gray-400 mb-1">Dublyaj versiyasi</label>
+                          <input
+                            type="text"
+                            placeholder="v1.0.1"
+                            value={formData.dubbingVersion || 'v1.0.0'}
+                            onChange={(e) => setFormData({ ...formData, dubbingVersion: e.target.value })}
+                            className="w-full px-2.5 py-2 rounded-lg bg-[#0B0D12] border border-[#2A3245] text-xs text-white font-mono focus:outline-none focus:border-violet-400"
+                          />
+                        </div>
+                        <div>
                           <label className="block text-[10px] text-gray-400 mb-1">Dublyaj hajmi</label>
                           <input
                             type="text"
-                            placeholder="1.16 GB"
+                            placeholder="598 MB"
                             value={formData.dubbingSize || ''}
                             onChange={(e) => setFormData({ ...formData, dubbingSize: e.target.value })}
                             className="w-full px-2.5 py-2 rounded-lg bg-[#0B0D12] border border-[#2A3245] text-xs text-white font-mono focus:outline-none focus:border-violet-400"
                           />
                         </div>
-                        <div className="sm:col-span-3">
+                        <div className="sm:col-span-2">
                           <label className="block text-[10px] text-gray-400 mb-1">Dublyaj yuklab olish havolasi (URL)</label>
                           <input
                             type="text"
-                            placeholder="https://drive.google.com/..."
+                            placeholder="https://pub-....r2.dev/dubbing/..."
                             value={formData.dubbingDownloadUrl || ''}
                             onChange={(e) => setFormData({ ...formData, dubbingDownloadUrl: toDirectDownloadUrl(e.target.value) })}
                             className="w-full px-2.5 py-2 rounded-lg bg-[#0B0D12] border border-[#2A3245] text-xs text-white font-mono focus:outline-none focus:border-violet-400"
