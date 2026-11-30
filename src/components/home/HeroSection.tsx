@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles, Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, Sparkles, Check } from 'lucide-react';
 import type { HeroSlide } from '../../types/slider';
 import { INITIAL_SLIDES } from '../../data/sliders';
 import { getSliders, getCachedSliders, getHeadlineParts } from '../../services/slidersService';
@@ -45,14 +45,6 @@ export const HeroSection: React.FC = () => {
   }, []);
 
   const totalSlides = slides.length || 1;
-
-  const nextSlide = useCallback(() => {
-    setCurrentSlide((prev) => (prev + 1) % totalSlides);
-  }, [totalSlides]);
-
-  const prevSlide = useCallback(() => {
-    setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides);
-  }, [totalSlides]);
 
   // Continuous auto-slide timer
   useEffect(() => {
@@ -241,9 +233,9 @@ export const HeroSection: React.FC = () => {
             </div>
 
             {/* Slider Switcher & Indicators */}
-            <div className="flex items-center justify-between px-1 sm:px-2 pt-1">
+            <div className="flex items-center px-1 sm:px-2 pt-1">
               {/* Slide Selection Buttons with Animated Progress */}
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {slides.map((slide, index) => {
                   const isCurrent = currentSlide === index;
                   return (
@@ -279,24 +271,6 @@ export const HeroSection: React.FC = () => {
                     </button>
                   );
                 })}
-              </div>
-
-              {/* Prev / Next Arrows */}
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={prevSlide}
-                  aria-label="Oldingi slayd"
-                  className="p-2 rounded-lg bg-[#141821]/80 hover:bg-[#1A1F2A] text-gray-300 hover:text-white border border-[#2A3245] hover:border-[#A3E635]/40 transition-all cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={nextSlide}
-                  aria-label="Keyingi slayd"
-                  className="p-2 rounded-lg bg-[#141821]/80 hover:bg-[#1A1F2A] text-gray-300 hover:text-white border border-[#2A3245] hover:border-[#A3E635]/40 transition-all cursor-pointer"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
               </div>
             </div>
           </div>
