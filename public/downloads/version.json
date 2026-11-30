@@ -1,11 +1,11 @@
 {
-  "version": "1.5.0",
-  "downloadUrl": "https://github.com/aziziycoder/subgame-launcher/releases/download/v1.5.0/SubGame.Launcher.1.5.0.exe",
+  "version": "1.5.1",
+  "downloadUrl": "https://github.com/aziziycoder/subgame-launcher/releases/download/v1.5.1/SubGame.Launcher.1.5.1.exe",
   "minRequiredVersion": "1.4.1",
-  "changelog": "SubGame Launcher 1.5.0: Bitta o‘yin uchun bir nechta versiya (Steam / Torrent) tanlash va avtomatik moslik tekshiruvi qo‘shildi.",
-  "releaseDate": "2026-11-26",
+  "changelog": "SubGame Launcher 1.5.1: Xavfsizlik kuchaytirildi va birinchi ishga tushirishda \"O'zbekcha paket topilmadi\" xatoligi bartaraf etildi.",
+  "releaseDate": "2026-11-30",
   "patchUrl": "https://www.subgame.uz/downloads/update-bundle.zip",
-  "patchSize": "818 KB",
+  "patchSize": "819 KB",
   "patchBaseVersion": "1.4.1",
-  "highlight": "Steam va Torrent versiyalarini tanlash imkoniyati"
+  "highlight": "Xavfsizlik va birinchi ishga tushirishdagi xatolik tuzatildi"
 }
