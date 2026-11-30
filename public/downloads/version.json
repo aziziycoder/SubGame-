@@ -1,11 +1,11 @@
 {
-  "version": "1.5.1",
+  "version": "1.5.2",
   "downloadUrl": "https://github.com/aziziycoder/subgame-launcher/releases/download/v1.5.1/SubGame.Launcher.1.5.1.exe",
   "minRequiredVersion": "1.4.1",
-  "changelog": "SubGame Launcher 1.5.1: Xavfsizlik kuchaytirildi va birinchi ishga tushirishda \"O'zbekcha paket topilmadi\" xatoligi bartaraf etildi.",
+  "changelog": "SubGame Launcher 1.5.2: Mafia: Definitive Edition Steam versiyasi Steam orqali avtomatik ishga tushirishga moslandi va yuklash 100% da qotib qolish xatosi tuzatildi.",
   "releaseDate": "2026-11-30",
   "patchUrl": "https://www.subgame.uz/downloads/update-bundle.zip",
-  "patchSize": "819 KB",
+  "patchSize": "820 KB",
   "patchBaseVersion": "1.4.1",
-  "highlight": "Xavfsizlik va birinchi ishga tushirishdagi xatolik tuzatildi"
+  "highlight": "Mafia Steam qo‘llab-quvvatlovi va yuklash oynasi tuzatildi"
 }
