@@ -141,6 +141,7 @@ export const GameDetailPage: React.FC = () => {
   const hasDubLicense = game.hasDubbing ? (isAdmin || isLicenseClaimed(game.id, 'dubbing')) : false;
   const priceInfo = getGamePriceInfo(game);
   const dubPriceInfo = game.hasDubbing ? getDubbingPriceInfo(game) : null;
+  const isAnyPackagePaid = priceInfo.isPaid || Boolean(dubPriceInfo?.isPaid);
   const activeEdition: LicenseEdition = game.hasDubbing ? selectedEdition : 'subtitle';
   const activePriceInfo = activeEdition === 'dubbing' && dubPriceInfo ? dubPriceInfo : priceInfo;
   const hasLicense = activeEdition === 'dubbing' ? hasDubLicense : hasSubLicense;
@@ -413,8 +414,17 @@ export const GameDetailPage: React.FC = () => {
                         onClick={() => setIsPackageModalOpen(true)}
                         className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-xl bg-[#A3E635] hover:bg-[#84CC16] text-[#0B0D12] font-extrabold text-xs sm:text-sm transition-all hover:scale-[1.02] shadow-accent-glow cursor-pointer whitespace-nowrap h-11 sm:h-10.5"
                       >
-                        <ShoppingCart className="w-4 h-4 shrink-0" />
-                        <span>Sotib olish</span>
+                        {isAnyPackagePaid ? (
+                          <>
+                            <ShoppingCart className="w-4 h-4 shrink-0" />
+                            <span>Sotib olish</span>
+                          </>
+                        ) : (
+                          <>
+                            <KeyRound className="w-4 h-4 shrink-0" />
+                            <span>Bepul olish</span>
+                          </>
+                        )}
                       </button>
                     ) : !user ? (
                       <button
@@ -1057,8 +1067,17 @@ export const GameDetailPage: React.FC = () => {
                       onClick={() => setIsPackageModalOpen(true)}
                       className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#A3E635] text-[#0B0D12] font-extrabold text-xs sm:text-sm hover:bg-[#84CC16] transition-all hover:scale-[1.02] shadow-accent-glow cursor-pointer"
                     >
-                      <ShoppingCart className="w-4 h-4 shrink-0" />
-                      <span>Sotib olish</span>
+                      {isAnyPackagePaid ? (
+                        <>
+                          <ShoppingCart className="w-4 h-4 shrink-0" />
+                          <span>Sotib olish</span>
+                        </>
+                      ) : (
+                        <>
+                          <KeyRound className="w-4 h-4 shrink-0" />
+                          <span>Bepul olish</span>
+                        </>
+                      )}
                     </button>
                   ) : !hasLicense ? (
                     priceInfo.isPaid ? (
