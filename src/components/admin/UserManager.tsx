@@ -38,8 +38,10 @@ import {
   type UserFilter,
   type UsersPage
 } from '../../services/usersService';
-import { ADMIN_EMAILS } from '../../context/AuthContext';
 import { GrantLicenseModal } from './GrantLicenseModal';
+
+const isMasterAdminUser = (u: UserWithLicenses) =>
+  Boolean((u as unknown as { isMasterAdmin?: boolean }).isMasterAdmin || u.uid === 'admin_root');
 
 interface UserManagerProps {
   games?: Game[];
@@ -224,7 +226,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ games = [] }) => {
   };
 
   const handleRoleChange = async (targetUser: UserWithLicenses, newRole: UserRole) => {
-    const isMaster = ADMIN_EMAILS.some((e) => e.toLowerCase() === (targetUser.email || '').toLowerCase());
+    const isMaster = isMasterAdminUser(targetUser);
     if (isMaster && newRole !== 'admin') {
       showToast('Bosh adminning rolini bekor qilib bo‘lmaydi!', 'error');
       return;
@@ -569,7 +571,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ games = [] }) => {
           {/* Phones: one card per user, actions under the name */}
           <ul className="md:hidden divide-y divide-[#2A3245]">
             {users.map((item) => {
-              const isMaster = ADMIN_EMAILS.some((e) => e.toLowerCase() === (item.email || '').toLowerCase());
+              const isMaster = isMasterAdminUser(item);
               const isRoleLoading = actionLoading === `role_${item.uid}`;
               return (
                 <li key={item.uid} className="p-4 space-y-3">
@@ -688,7 +690,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ games = [] }) => {
               </thead>
               <tbody className="divide-y divide-[#2A3245]">
                 {users.map((item) => {
-                  const isMaster = ADMIN_EMAILS.some((e) => e.toLowerCase() === (item.email || '').toLowerCase());
+                  const isMaster = isMasterAdminUser(item);
                   const isRoleLoading = actionLoading === `role_${item.uid}`;
 
                   return (
@@ -960,7 +962,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ games = [] }) => {
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="text-base sm:text-lg font-black text-white [overflow-wrap:anywhere]">{selectedUser.displayName || 'Ism kiritilmagan'}</h3>
-                      {ADMIN_EMAILS.some((e) => e.toLowerCase() === (selectedUser.email || '').toLowerCase()) ? (
+                      {isMasterAdminUser(selectedUser) ? (
                         <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#A3E635]/20 text-[#A3E635] border border-[#A3E635]/30">
                           Bosh Administrator
                         </span>
@@ -999,7 +1001,7 @@ export const UserManager: React.FC<UserManagerProps> = ({ games = [] }) => {
                 {/* Role Switcher in Modal */}
                 <div className="flex flex-col items-start md:items-end gap-2 w-full md:w-auto">
                   <span className="text-xs text-gray-400 font-medium">Boshqaruv Roli</span>
-                  {ADMIN_EMAILS.some((e) => e.toLowerCase() === (selectedUser.email || '').toLowerCase()) ? (
+                  {isMasterAdminUser(selectedUser) ? (
                     <div className="px-3.5 py-2 rounded-xl bg-[#1E2533] text-xs font-bold text-gray-400 border border-[#2A3245]">
                       🔒 Asosiy Bosh Admin (O‘zgartirib bo‘lmaydi)
                     </div>

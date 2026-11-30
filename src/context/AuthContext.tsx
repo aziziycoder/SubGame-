@@ -3,12 +3,9 @@ import type { GameLicense, UserProfile } from '../types/auth';
 import { ApiError, apiRequest, clearTokens, getAccessToken, setTokens } from '../services/apiClient';
 import { requestGoogleAccessToken } from '../services/googleSignIn';
 
-export const ADMIN_EMAILS = [
-  'azizbekgulomovweb@gmail.com',
-  'imuz21029@gmail.com'
-];
-
 const USER_STORAGE_KEY = 'subgame_auth_user';
+
+export type LicenseEdition = 'subtitle' | 'dubbing';
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -18,9 +15,9 @@ interface AuthContextType {
   licenses: Record<string, GameLicense>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
-  claimLicense: (gameId: string, gameTitle: string, gameSlug: string) => Promise<{ success: boolean; message?: string }>;
-  isLicenseClaimed: (gameId: string) => boolean;
-  getGameLicense: (gameId: string) => GameLicense | undefined;
+  claimLicense: (gameId: string, gameTitle: string, gameSlug: string, edition?: LicenseEdition) => Promise<{ success: boolean; message?: string }>;
+  isLicenseClaimed: (gameId: string, edition?: LicenseEdition) => boolean;
+  getGameLicense: (gameId: string, edition?: LicenseEdition) => GameLicense | undefined;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -51,16 +48,17 @@ function readCachedUser(): UserProfile | null {
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(readCachedUser);
+  const [serverVerifiedAdmin, setServerVerifiedAdmin] = useState(false);
   const [loading, setLoading] = useState(() => Boolean(getAccessToken()));
   const [licenses, setLicenses] = useState<Record<string, GameLicense>>({});
 
-  const isEmailAdmin = Boolean(user?.email && ADMIN_EMAILS.some((e) => e.toLowerCase() === user.email?.toLowerCase()));
-  const isAdmin = isEmailAdmin || Boolean(user?.role === 'admin' || user?.isAdmin === true);
+  const isAdmin = serverVerifiedAdmin && Boolean(user?.role === 'admin' || user?.isAdmin === true);
 
   const clearSession = useCallback(() => {
     clearTokens();
     localStorage.removeItem(USER_STORAGE_KEY);
     setUser(null);
+    setServerVerifiedAdmin(false);
     setLicenses({});
   }, []);
 
@@ -68,11 +66,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const profile = toUserProfile(raw);
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(profile));
     setUser(profile);
+    setServerVerifiedAdmin(Boolean(profile.isAdmin));
   }, []);
 
   const refreshLicenses = useCallback(async () => {
     try {
-      setLicenses(await apiRequest<Record<string, GameLicense>>('api/v1/licenses/my/'));
+      const remote = await apiRequest<Record<string, GameLicense>>('api/v1/licenses/my/');
+      setLicenses(remote || {});
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         clearSession();
@@ -127,9 +127,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     clearSession();
   };
 
-  const claimLicense = async (gameId: string, gameTitle: string, gameSlug: string) => {
+  const claimLicense = async (
+    gameId: string,
+    gameTitle: string,
+    gameSlug: string,
+    edition: LicenseEdition = 'subtitle'
+  ) => {
     const PAID_GAMES = ['stray', 'a-plague-tale-legacy'];
-    if (!isAdmin && (PAID_GAMES.includes(gameId) || PAID_GAMES.includes(gameSlug))) {
+    if (edition === 'subtitle' && !isAdmin && (PAID_GAMES.includes(gameId) || PAID_GAMES.includes(gameSlug))) {
       return {
         success: false,
         message: 'Ushbu o‘yin pullik. Litsenziya faqat to‘lov muvaffaqiyatli amalga oshirilganda avtomatik biriktiriladi.',
@@ -144,17 +149,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
+    const targetKey = edition === 'dubbing' ? `${gameId}__dub` : gameId;
+    const targetSlugKey = edition === 'dubbing' ? `${gameSlug}__dub` : gameSlug;
+
     try {
       const claimRes = await apiRequest<{ success: boolean; license?: GameLicense }>('api/v1/licenses/claim-free/', {
         method: 'POST',
-        body: JSON.stringify({ gameId, gameTitle, gameSlug }),
+        body: JSON.stringify({ gameId: targetKey, gameTitle, gameSlug: targetSlugKey }),
       });
 
       if (claimRes.license) {
         setLicenses((prev) => ({
           ...prev,
-          [gameId]: claimRes.license!,
-          [gameSlug]: claimRes.license!,
+          [targetKey]: claimRes.license!,
+          [targetSlugKey]: claimRes.license!,
         }));
       }
       return { success: true };
@@ -164,13 +172,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const isLicenseClaimed = (gameId: string): boolean => {
+  const isLicenseClaimed = (gameId: string, edition: LicenseEdition = 'subtitle'): boolean => {
     if (isAdmin) return true;
-    return !!licenses[gameId];
+    const key = edition === 'dubbing' ? `${gameId}__dub` : gameId;
+    return !!licenses[key];
   };
 
-  const getGameLicense = (gameId: string): GameLicense | undefined => {
-    return licenses[gameId];
+  const getGameLicense = (gameId: string, edition: LicenseEdition = 'subtitle'): GameLicense | undefined => {
+    const key = edition === 'dubbing' ? `${gameId}__dub` : gameId;
+    return licenses[key];
   };
 
   return (

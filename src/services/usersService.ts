@@ -1,5 +1,4 @@
 import type { GameLicense, UserWithLicenses, UserRole } from '../types/auth';
-import { ADMIN_EMAILS } from '../context/AuthContext';
 import { apiRequest } from './apiClient';
 
 export interface UserStats {
@@ -120,20 +119,10 @@ export const getDashboardStats = async (): Promise<DashboardStats> =>
  */
 export const updateUserRole = async (
   userId: string,
-  userEmail: string | null,
+  _userEmail: string | null,
   newRole: UserRole
 ): Promise<{ success: boolean; error?: string }> => {
   try {
-    const emailLower = (userEmail || '').toLowerCase();
-    const isMasterAdmin = ADMIN_EMAILS.some((e) => e.toLowerCase() === emailLower);
-
-    if (isMasterAdmin && newRole !== 'admin') {
-      return {
-        success: false,
-        error: 'Asosiy tizim ma’muri (Bosh admin) rolini bekor qilib bo‘lmaydi!',
-      };
-    }
-
     await apiRequest(`api/v1/auth/admin/users/${userId}/role/`, {
       method: 'PATCH',
       body: JSON.stringify({ role: newRole }),
