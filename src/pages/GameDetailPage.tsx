@@ -974,6 +974,57 @@ export const GameDetailPage: React.FC = () => {
                 </div>
               )}
 
+              {/* Supported Game Platforms / Variants */}
+              {game.variants && game.variants.length > 0 && (
+                <div className="p-3 rounded-xl bg-[#0B0D12] border border-[#2A3245] space-y-2.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-gray-400 flex items-center gap-1.5 font-medium">
+                      <Monitor className="w-3.5 h-3.5 text-[#A3E635]" />
+                      Mos platformalar:
+                    </span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#A3E635] bg-[#A3E635]/10 px-2 py-0.5 rounded-md border border-[#A3E635]/25">
+                      Avto-aniqlash
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {game.variants.map((variant) => {
+                      const hay = `${variant.key} ${variant.label}`.toLowerCase();
+                      const isSteam = hay.includes('steam');
+                      const isEpic = hay.includes('epic');
+                      const isTorrent = hay.includes('torrent') || hay.includes('repack') || hay.includes('pirat');
+                      const badgeStyle = isSteam
+                        ? 'bg-sky-500/12 text-sky-200 border-sky-500/35'
+                        : isEpic
+                        ? 'bg-white/10 text-gray-100 border-white/25'
+                        : isTorrent
+                        ? 'bg-emerald-500/12 text-emerald-200 border-emerald-500/35'
+                        : 'bg-[#141821] text-gray-200 border-[#2A3245]';
+                      return (
+                        <span
+                          key={variant.key}
+                          title={[variant.label, variant.subtitleVersion, variant.subtitleSize].filter(Boolean).join(' • ')}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${badgeStyle}`}
+                        >
+                          {isSteam ? (
+                            <SteamLogo style={{ width: '0.95rem', height: '0.95rem' }} />
+                          ) : isEpic ? (
+                            <EpicGamesLogo style={{ width: '0.9rem', height: '0.9rem' }} />
+                          ) : isTorrent ? (
+                            <Download className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#A3E635] shrink-0" />
+                          )}
+                          <span>{variant.label}</span>
+                          {variant.subtitleSize && (
+                            <span className="text-[10px] font-mono opacity-70">{variant.subtitleSize}</span>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {game.subtitleStatus === 'Tayyor' ? (
                 <div className="space-y-3 pt-1">
                   {!user ? (
