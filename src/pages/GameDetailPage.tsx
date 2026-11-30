@@ -422,7 +422,7 @@ export const GameDetailPage: React.FC = () => {
                         ) : (
                           <>
                             <KeyRound className="w-4 h-4 shrink-0" />
-                            <span>Bepul olish</span>
+                            <span>Litsenziyani biriktirish (Bepul)</span>
                           </>
                         )}
                       </button>
@@ -1075,7 +1075,7 @@ export const GameDetailPage: React.FC = () => {
                       ) : (
                         <>
                           <KeyRound className="w-4 h-4 shrink-0" />
-                          <span>Bepul olish</span>
+                          <span>Litsenziyani biriktirish (Bepul)</span>
                         </>
                       )}
                     </button>
