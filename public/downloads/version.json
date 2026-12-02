@@ -1,11 +1,11 @@
 {
-  "version": "1.5.2",
+  "version": "1.5.3",
   "downloadUrl": "https://github.com/aziziycoder/subgame-launcher-releases/releases/download/v1.5.2/SubGame.Launcher.1.5.2.exe",
   "minRequiredVersion": "1.4.1",
-  "changelog": "SubGame Launcher 1.5.2: Mafia: Definitive Edition Steam versiyasi Steam orqali avtomatik ishga tushirishga moslandi va yuklash 100% da qotib qolish xatosi tuzatildi.",
-  "releaseDate": "2026-11-30",
+  "changelog": "SubGame Launcher 1.5.3: Cyberpunk 2077 va Mafia II: Definitive Edition Steam versiyalari Steam orqali avtomatik ishga tushirishga moslandi, REDprelauncher/mod papkasi aniqlanishi va yuklab olish tekshiruvi yaxshilandi.",
+  "releaseDate": "2026-12-03",
   "patchUrl": "https://www.subgame.uz/downloads/update-bundle.zip",
-  "patchSize": "820 KB",
+  "patchSize": "821 KB",
   "patchBaseVersion": "1.4.1",
-  "highlight": "Mafia Steam qo‘llab-quvvatlovi va yuklash oynasi tuzatildi"
+  "highlight": "Cyberpunk 2077 va Mafia II Steam qo‘llab-quvvatlovi"
 }
