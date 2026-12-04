@@ -17,6 +17,9 @@ export const GameCard: React.FC<GameCardProps> = ({ game, priority = false, clai
   const favorited = isFavorite(game.id);
   const priceInfo = getGamePriceInfo(game);
   const dubPriceInfo = game.hasDubbing ? getDubbingPriceInfo(game) : null;
+  const isFeaturedDub =
+    /resident\s*evil\s*2/i.test(game.title || '') ||
+    /resident-evil-2/i.test(game.slug || '');
 
   const handleFavoriteClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -25,14 +28,36 @@ export const GameCard: React.FC<GameCardProps> = ({ game, priority = false, clai
   };
 
   return (
-    <div className="group relative bg-[#1A1F2A] rounded-2xl border border-[#2A3245] hover:border-[#A3E635]/60 transition-all duration-300 hover:shadow-card-glow flex flex-col overflow-hidden">
+    <div
+      className={`group relative rounded-2xl transition-all duration-300 flex flex-col overflow-hidden ${
+        isFeaturedDub
+          ? 'bg-gradient-to-b from-[#23141B] via-[#1B1824] to-[#1A1F2A] border-2 border-rose-500/70 hover:border-rose-400 shadow-[0_0_28px_rgba(244,63,94,0.22)] hover:shadow-[0_0_38px_rgba(244,63,94,0.36)]'
+          : 'bg-[#1A1F2A] border border-[#2A3245] hover:border-[#A3E635]/60 hover:shadow-card-glow'
+      }`}
+    >
       {/* Top Header Bar: Status Badge & Dublyaj badge + Favorite button */}
-      <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#141821] border-b border-[#2A3245]">
+      <div
+        className={`flex items-center justify-between px-3.5 py-2.5 border-b ${
+          isFeaturedDub
+            ? 'bg-gradient-to-r from-[#2A111A] via-[#1F121A] to-[#18131E] border-rose-500/35'
+            : 'bg-[#141821] border-[#2A3245]'
+        }`}
+      >
         <div className="flex items-center gap-1.5 flex-wrap">
           {(!game.hasDubbing || game.subtitleStatus !== 'Tayyor') && (
             <SubtitleStatusBadge status={game.subtitleStatus} size="sm" />
           )}
-          {game.hasDubbing && (
+          {isFeaturedDub && (
+            <span
+              className="inline-flex items-center gap-1 text-[11px] font-extrabold text-rose-200 bg-rose-500/25 border border-rose-500/50 px-2.5 py-0.5 rounded-full"
+              title="Haqiqiy aktyorlar ovozi bilan o‘zbek tilida dublyaj qilinmoqda"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
+              <Mic className="w-3 h-3 text-rose-300" />
+              <span>Jonli dublyajda</span>
+            </span>
+          )}
+          {game.hasDubbing && !isFeaturedDub && (
             <span
               className="inline-flex items-center gap-1 text-[11px] font-bold text-violet-300 bg-violet-500/15 border border-violet-500/35 px-2 py-0.5 rounded-full"
               title="O‘zbekcha dublyaj"

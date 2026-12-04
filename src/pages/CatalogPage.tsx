@@ -170,6 +170,11 @@ export const CatalogPage: React.FC = () => {
 
       return matchesSearch && matchesGenre && matchesStatus && matchesPrice;
     }).sort((a, b) => {
+      const isRe2A = /resident\s*evil\s*2/i.test(a?.title || '') || /resident-evil-2/i.test(a?.slug || '');
+      const isRe2B = /resident\s*evil\s*2/i.test(b?.title || '') || /resident-evil-2/i.test(b?.slug || '');
+      if (isRe2A && !isRe2B) return -1;
+      if (!isRe2A && isRe2B) return 1;
+
       if (sortBy === 'popular') {
         const countA = (licenseStats[a?.id]?.total || (a?.slug ? licenseStats[a.slug]?.total : 0)) || 0;
         const countB = (licenseStats[b?.id]?.total || (b?.slug ? licenseStats[b.slug]?.total : 0)) || 0;
