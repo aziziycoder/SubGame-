@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, ShieldCheck, Loader2, ExternalLink, Lock } from 'lucide-react';
+import { X, ShieldCheck, Loader2, ExternalLink, Lock, Gift, User } from 'lucide-react';
 import type { Game } from '../../types/game';
 import { createClickOrder, getGamePriceInfo, getDubbingPriceInfo } from '../../services/paymentService';
 import { ClickLogo, ClickBadge } from '../common/BrandLogos';
@@ -8,6 +8,8 @@ interface ClickPaymentModalProps {
   game: Game;
   user: any;
   edition?: 'subtitle' | 'dubbing';
+  initialIsGift?: boolean;
+  allowSelfPurchase?: boolean;
   onClose: () => void;
   onSuccess?: () => void;
 }
@@ -16,8 +18,13 @@ export const ClickPaymentModal: React.FC<ClickPaymentModalProps> = ({
   game,
   user,
   edition = 'subtitle',
+  initialIsGift = false,
+  allowSelfPurchase = true,
   onClose,
 }) => {
+  const [isGift, setIsGift] = useState(initialIsGift || !allowSelfPurchase);
+  const [giftRecipientName, setGiftRecipientName] = useState('');
+  const [giftMessage, setGiftMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,7 +35,13 @@ export const ClickPaymentModal: React.FC<ClickPaymentModalProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const order = await createClickOrder({ game, edition });
+      const order = await createClickOrder({
+        game,
+        edition,
+        isGift,
+        giftRecipientName,
+        giftMessage,
+      });
 
       // Validate redirect target is an official HTTPS Click checkout domain
       const parsed = new URL(order.clickUrl);
@@ -78,8 +91,8 @@ export const ClickPaymentModal: React.FC<ClickPaymentModalProps> = ({
 
           <div className="absolute bottom-3 left-4 right-4 sm:left-5 sm:right-5 flex items-end justify-between gap-3">
             <div className="min-w-0">
-              <span className="text-[10px] uppercase font-bold text-[#A3E635] tracking-wider block">
-                Rasmiy Litsenziya • {edition === 'dubbing' ? 'O‘zbekcha Dublyaj' : 'Subtitr'}
+              <span className={`text-[10px] uppercase font-bold tracking-wider block ${isGift ? 'text-pink-400' : 'text-[#A3E635]'}`}>
+                {isGift ? 'Do‘stga Sovg‘a' : 'Rasmiy Litsenziya'} • {edition === 'dubbing' ? 'O‘zbekcha Dublyaj' : 'Subtitr'}
               </span>
               <h3 className="text-lg sm:text-xl font-black text-white leading-tight truncate">
                 {game.title}
@@ -96,16 +109,79 @@ export const ClickPaymentModal: React.FC<ClickPaymentModalProps> = ({
 
         {/* Content Body */}
         <div className="p-4 sm:p-5 space-y-3 overflow-y-auto">
-          {/* DRM Notice */}
-          <div className="p-3 rounded-2xl bg-[#0B0D12]/80 border border-[#2A3245] space-y-1 text-xs">
-            <div className="flex items-center gap-2 font-bold text-white">
-              <ShieldCheck className="w-4 h-4 text-[#A3E635] shrink-0" />
-              <span>SubGame 1-Qurilma (DRM) Himoyasi</span>
+          {/* Self vs Gift Mode Toggle */}
+          {allowSelfPurchase && (
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#0B0D12] border border-[#2A3245]">
+              <button
+                type="button"
+                onClick={() => setIsGift(false)}
+                className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  !isGift
+                    ? 'bg-[#1A1F2A] text-white border border-[#A3E635]/40 shadow-sm'
+                    : 'text-gray-400 hover:text-gray-200'
+                }`}
+              >
+                <User className="w-3.5 h-3.5 text-[#A3E635]" />
+                <span>O‘zim uchun</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsGift(true)}
+                className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  isGift
+                    ? 'bg-pink-500/15 text-pink-300 border border-pink-500/40 shadow-sm'
+                    : 'text-gray-400 hover:text-gray-200'
+                }`}
+              >
+                <Gift className="w-3.5 h-3.5 text-pink-400" />
+                <span>Sovg‘a sifatida</span>
+              </button>
             </div>
-            <p className="text-[11px] text-gray-400 leading-relaxed pl-6">
-              Litsenziya sotib olingandan so‘ng <strong className="text-gray-200">{user.email || 'hisobingiz'}</strong>ga biriktiriladi va SubGame Launcherda ushbu kompyuteringiz uchun avtomatik faollashadi.
-            </p>
-          </div>
+          )}
+
+          {/* Gift Info & Optional Message Fields OR DRM Notice */}
+          {isGift ? (
+            <div className="space-y-2.5">
+              <div className="p-3 rounded-2xl bg-pink-500/10 border border-pink-500/25 space-y-1 text-xs">
+                <div className="flex items-center gap-2 font-bold text-pink-300">
+                  <Gift className="w-4 h-4 text-pink-400 shrink-0" />
+                  <span>Unikal sovg‘a havolasi yaratiladi</span>
+                </div>
+                <p className="text-[11px] text-gray-300 leading-relaxed pl-6">
+                  To‘lovdan so‘ng sizga bir martalik maxsus sovg‘a havolasi beriladi. Uni Telegram orqali do‘stingizga yuborasiz — do‘stingiz 1 bosishda o‘z hisobiga qabul qilib oladi.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <input
+                  type="text"
+                  value={giftRecipientName}
+                  onChange={(e) => setGiftRecipientName(e.target.value)}
+                  maxLength={100}
+                  placeholder="Kimga? (ism, ixtiyoriy)"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0D12] border border-[#2A3245] focus:border-pink-500/60 text-xs text-white placeholder-gray-500 focus:outline-none transition-colors"
+                />
+                <textarea
+                  value={giftMessage}
+                  onChange={(e) => setGiftMessage(e.target.value)}
+                  maxLength={300}
+                  rows={2}
+                  placeholder="Tabrik yoki tilak matni (ixtiyoriy)..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0D12] border border-[#2A3245] focus:border-pink-500/60 text-xs text-white placeholder-gray-500 focus:outline-none transition-colors resize-none"
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="p-3 rounded-2xl bg-[#0B0D12]/80 border border-[#2A3245] space-y-1 text-xs">
+              <div className="flex items-center gap-2 font-bold text-white">
+                <ShieldCheck className="w-4 h-4 text-[#A3E635] shrink-0" />
+                <span>SubGame 1-Qurilma (DRM) Himoyasi</span>
+              </div>
+              <p className="text-[11px] text-gray-400 leading-relaxed pl-6">
+                Litsenziya sotib olingandan so‘ng <strong className="text-gray-200">{user.email || 'hisobingiz'}</strong>ga biriktiriladi va SubGame Launcherda ushbu kompyuteringiz uchun avtomatik faollashadi.
+              </p>
+            </div>
+          )}
 
           {/* Click Payment Provider Info */}
           <div className="p-3 rounded-2xl bg-[#0065FF]/10 border border-[#0065FF]/25 flex items-center justify-between gap-3">
@@ -145,8 +221,16 @@ export const ClickPaymentModal: React.FC<ClickPaymentModalProps> = ({
                 </>
               ) : (
                 <>
-                  <ClickLogo variant="icon" className="w-5 h-5 text-white shrink-0" />
-                  <span>Click orqali to‘lov qilish ({displayPrice})</span>
+                  {isGift ? (
+                    <Gift className="w-5 h-5 text-white shrink-0" />
+                  ) : (
+                    <ClickLogo variant="icon" className="w-5 h-5 text-white shrink-0" />
+                  )}
+                  <span>
+                    {isGift
+                      ? `Sovg‘a uchun to‘lov qilish (${displayPrice})`
+                      : `Click orqali to‘lov qilish (${displayPrice})`}
+                  </span>
                   <ExternalLink className="w-4 h-4 opacity-80 shrink-0" />
                 </>
               )}

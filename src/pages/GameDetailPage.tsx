@@ -39,7 +39,8 @@ import {
   ShoppingCart,
   Users,
   Mic,
-  FileText
+  FileText,
+  Gift
 } from 'lucide-react';
 
 export const GameDetailPage: React.FC = () => {
@@ -78,6 +79,7 @@ export const GameDetailPage: React.FC = () => {
   const [copiedPath, setCopiedPath] = useState<string | null>(null);
   const [shared, setShared] = useState(false);
   const [isClickModalOpen, setIsClickModalOpen] = useState(false);
+  const [isGiftCheckout, setIsGiftCheckout] = useState(false);
   const [isPackageModalOpen, setIsPackageModalOpen] = useState(false);
   const [selectedEdition, setSelectedEdition] = useState<LicenseEdition>('subtitle');
   const [claimedStats, setClaimedStats] = useState<GameLicenseCountStats>({ total: 0, bound: 0 });
@@ -454,7 +456,10 @@ export const GameDetailPage: React.FC = () => {
                     ) : !hasLicense ? (
                       activePriceInfo.isPaid ? (
                         <button
-                          onClick={() => setIsClickModalOpen(true)}
+                          onClick={() => {
+                            setIsGiftCheckout(false);
+                            setIsClickModalOpen(true);
+                          }}
                           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-xl bg-[#0065FF] hover:bg-[#0052cc] text-white font-extrabold text-xs sm:text-sm transition-all hover:scale-[1.02] shadow-lg shadow-blue-500/25 cursor-pointer whitespace-nowrap h-11 sm:h-10.5"
                         >
                           <ClickLogo variant="icon" className="w-4 h-4 text-white shrink-0" />
@@ -487,8 +492,37 @@ export const GameDetailPage: React.FC = () => {
                   )}
                 </div>
 
-                {/* Secondary Action Buttons (Geympley, Sevimlilar, Ulashish) */}
-                <div className="flex items-center gap-2 w-full sm:w-auto">
+                {/* Secondary Action Buttons (Sovg'a qilish, Geympley, Sevimlilar, Ulashish) */}
+                <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap sm:flex-nowrap">
+                  {/* Buy as Gift Button (for any paid game, even if user already owns it) */}
+                  {game.subtitleStatus === 'Tayyor' && isAnyPackagePaid && (
+                    <button
+                      onClick={async () => {
+                        if (!user) {
+                          try {
+                            await signInWithGoogle();
+                          } catch {
+                            return;
+                          }
+                        }
+                        if (game.hasDubbing && !priceInfo.isPaid && dubPriceInfo?.isPaid) {
+                          setSelectedEdition('dubbing');
+                        }
+                        if (game.hasDubbing && priceInfo.isPaid && dubPriceInfo?.isPaid) {
+                          setIsPackageModalOpen(true);
+                          return;
+                        }
+                        setIsGiftCheckout(true);
+                        setIsClickModalOpen(true);
+                      }}
+                      title="Do‘stingizga sovg‘a sifatida olish"
+                      className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 text-pink-300 hover:text-pink-200 border border-pink-500/35 hover:border-pink-400/60 font-bold text-xs sm:text-sm transition-all whitespace-nowrap h-11 cursor-pointer"
+                    >
+                      <Gift className="w-4 h-4 text-pink-400 shrink-0" />
+                      <span>Sovg‘a qilish</span>
+                    </button>
+                  )}
+
                   {/* Gameplay Video Quick Link Button */}
                   {game.gameplayVideoUrl && (
                     <a
@@ -1429,26 +1463,55 @@ export const GameDetailPage: React.FC = () => {
                       <span>Google orqali kirish va olish</span>
                     </button>
                   ) : ((selectedEdition === 'subtitle' && hasSubLicense) || (selectedEdition === 'dubbing' && hasDubLicense)) ? (
-                    <Link
-                      to="/launcher"
-                      onClick={() => setIsPackageModalOpen(false)}
-                      className="w-full h-12 flex items-center justify-center gap-2 rounded-2xl bg-[#A3E635] hover:bg-[#84CC16] text-[#0B0D12] font-extrabold text-sm transition-all"
-                    >
-                      <Play className="w-4 h-4 fill-current" />
-                      <span>Launcherni ochish</span>
-                    </Link>
+                    <div className="space-y-2">
+                      <Link
+                        to="/launcher"
+                        onClick={() => setIsPackageModalOpen(false)}
+                        className="w-full h-12 flex items-center justify-center gap-2 rounded-2xl bg-[#A3E635] hover:bg-[#84CC16] text-[#0B0D12] font-extrabold text-sm transition-all"
+                      >
+                        <Play className="w-4 h-4 fill-current" />
+                        <span>Launcherni ochish</span>
+                      </Link>
+                      {chosenPrice.isPaid && (
+                        <button
+                          onClick={() => {
+                            setIsPackageModalOpen(false);
+                            setIsGiftCheckout(true);
+                            setIsClickModalOpen(true);
+                          }}
+                          className="w-full h-11 flex items-center justify-center gap-2 px-4 rounded-2xl bg-pink-500/15 hover:bg-pink-500/25 text-pink-300 border border-pink-500/35 font-bold text-xs sm:text-sm transition-all cursor-pointer"
+                        >
+                          <Gift className="w-4 h-4 text-pink-400 shrink-0" />
+                          <span>Do‘stga sovg‘a sifatida olish ({chosenPrice.text})</span>
+                        </button>
+                      )}
+                    </div>
                   ) : chosenPrice.isPaid ? (
-                    <button
-                      onClick={() => {
-                        setIsPackageModalOpen(false);
-                        setIsClickModalOpen(true);
-                      }}
-                      className="w-full h-12 flex items-center justify-center gap-2.5 px-4 rounded-2xl bg-[#0065FF] hover:bg-[#0052cc] text-white font-extrabold text-sm sm:text-base shadow-xl shadow-blue-600/30 transition-all cursor-pointer"
-                    >
-                      <ClickLogo variant="icon" className="w-5 h-5 text-white shrink-0" />
-                      <span>Click orqali to‘lov qilish ({chosenPrice.text})</span>
-                      <ExternalLink className="w-4 h-4 opacity-80 shrink-0" />
-                    </button>
+                    <div className="space-y-2">
+                      <button
+                        onClick={() => {
+                          setIsPackageModalOpen(false);
+                          setIsGiftCheckout(false);
+                          setIsClickModalOpen(true);
+                        }}
+                        className="w-full h-12 flex items-center justify-center gap-2.5 px-4 rounded-2xl bg-[#0065FF] hover:bg-[#0052cc] text-white font-extrabold text-sm sm:text-base shadow-xl shadow-blue-600/30 transition-all cursor-pointer"
+                      >
+                        <ClickLogo variant="icon" className="w-5 h-5 text-white shrink-0" />
+                        <span>Click orqali to‘lov qilish ({chosenPrice.text})</span>
+                        <ExternalLink className="w-4 h-4 opacity-80 shrink-0" />
+                      </button>
+                      <button
+                        onClick={() => {
+                          setIsPackageModalOpen(false);
+                          setIsGiftCheckout(true);
+                          setIsClickModalOpen(true);
+                        }}
+                        className="w-full h-11 flex items-center justify-center gap-2 px-4 rounded-2xl bg-pink-500/15 hover:bg-pink-500/25 text-pink-300 border border-pink-500/35 font-bold text-xs sm:text-sm transition-all cursor-pointer"
+                      >
+                        <Gift className="w-4 h-4 text-pink-400 shrink-0" />
+                        <span>Do‘stga sovg‘a sifatida olish ({chosenPrice.text})</span>
+                      </button>
+                    </div>
                   ) : (
                     <button
                       onClick={() => handleClaimLicense(selectedEdition)}
@@ -1482,14 +1545,20 @@ export const GameDetailPage: React.FC = () => {
       })()}
 
       {/* Click Payment Modal */}
-      {isClickModalOpen && user && !isAdmin && (
+      {isClickModalOpen && user && (isGiftCheckout || !isAdmin) && (
         <ClickPaymentModal
           game={game}
           user={user}
           edition={activeEdition}
-          onClose={() => setIsClickModalOpen(false)}
+          initialIsGift={isGiftCheckout}
+          allowSelfPurchase={!isAdmin && !hasLicense}
+          onClose={() => {
+            setIsClickModalOpen(false);
+            setIsGiftCheckout(false);
+          }}
           onSuccess={() => {
             setIsClickModalOpen(false);
+            setIsGiftCheckout(false);
             setClaimSuccess(true);
             setTimeout(() => setClaimSuccess(false), 8000);
           }}

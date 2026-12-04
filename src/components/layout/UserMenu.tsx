@@ -7,7 +7,8 @@ import {
   CheckCircle2,
   Clock,
   X,
-  ChevronDown
+  ChevronDown,
+  Gift
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -210,15 +211,26 @@ export const UserMenu: React.FC = () => {
             </p>
           </div>
 
-          {/* Connect Launcher Quick Action */}
-          <Link
-            to="/connect"
-            onClick={() => setIsOpen(false)}
-            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-[#A3E635]/15 hover:bg-[#A3E635]/25 text-[#A3E635] border border-[#A3E635]/30 text-xs font-bold transition-all"
-          >
-            <Laptop className="w-3.5 h-3.5" />
-            <span>Launcherni ulash</span>
-          </Link>
+          {/* Quick Actions: Launcher & My Gifts */}
+          <div className="grid grid-cols-2 gap-2">
+            <Link
+              to="/connect"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#A3E635]/15 hover:bg-[#A3E635]/25 text-[#A3E635] border border-[#A3E635]/30 text-xs font-bold transition-all"
+            >
+              <Laptop className="w-3.5 h-3.5 shrink-0" />
+              <span>Launcherni ulash</span>
+            </Link>
+
+            <Link
+              to="/gifts"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 text-pink-300 border border-pink-500/30 text-xs font-bold transition-all"
+            >
+              <Gift className="w-3.5 h-3.5 shrink-0" />
+              <span>Sovg‘alarim</span>
+            </Link>
+          </div>
 
           {/* Logout Button */}
           <button

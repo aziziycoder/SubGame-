@@ -108,6 +108,9 @@ export function getDubbingPriceInfo(game: Game): GamePriceInfo {
 export interface CreateOrderParams {
   game: Game;
   edition?: 'subtitle' | 'dubbing';
+  isGift?: boolean;
+  giftRecipientName?: string;
+  giftMessage?: string;
 }
 
 export interface CreateOrderResult {
@@ -117,17 +120,80 @@ export interface CreateOrderResult {
   isSandbox: boolean;
 }
 
+export interface GiftItem {
+  code: string;
+  orderId: string;
+  gameId: string;
+  gameTitle: string;
+  gameSlug: string;
+  gameCover: string;
+  gameCardImage: string;
+  edition: 'subtitle' | 'dubbing';
+  status: 'active' | 'claimed' | 'revoked';
+  senderName: string;
+  recipientName: string;
+  message: string;
+  claimedByName: string;
+  claimedByEmail: string;
+  claimedAt: string | null;
+  amount: number;
+  createdAt: string;
+}
+
+export interface PublicGiftInfo {
+  code: string;
+  gameId: string;
+  gameTitle: string;
+  gameSlug: string;
+  gameCover: string;
+  gameCardImage: string;
+  edition: 'subtitle' | 'dubbing';
+  status: 'active' | 'claimed' | 'revoked';
+  senderName: string;
+  recipientName: string;
+  message: string;
+  claimedAt: string | null;
+  createdAt: string;
+  claimedByMe: boolean;
+  isSender: boolean;
+}
+
 /**
  * Creates an order on the backend and returns the official Click checkout redirect URL.
  * The backend takes the buyer from the JWT and the price from the game record.
  */
-export async function createClickOrder({ game, edition = 'subtitle' }: CreateOrderParams): Promise<CreateOrderResult> {
+export async function createClickOrder({
+  game,
+  edition = 'subtitle',
+  isGift = false,
+  giftRecipientName,
+  giftMessage,
+}: CreateOrderParams): Promise<CreateOrderResult> {
   return apiRequest<CreateOrderResult>('api/v1/payments/order/create/', {
     method: 'POST',
     body: JSON.stringify({
       gameId: edition === 'dubbing' ? `${game.id}__dub` : game.id,
       gameSlug: game.slug,
       edition,
+      isGift,
+      ...(isGift ? { giftRecipientName: giftRecipientName?.trim() || '', giftMessage: giftMessage?.trim() || '' } : {}),
     }),
   });
+}
+
+export async function fetchMyGifts(): Promise<GiftItem[]> {
+  return apiRequest<GiftItem[]>('api/v1/payments/gifts/my/');
+}
+
+export async function fetchGiftByCode(code: string): Promise<PublicGiftInfo> {
+  return apiRequest<PublicGiftInfo>(`api/v1/payments/gifts/${encodeURIComponent(code.trim().toUpperCase())}/`);
+}
+
+export async function claimGiftByCode(
+  code: string
+): Promise<{ success: boolean; message: string; gift: PublicGiftInfo }> {
+  return apiRequest<{ success: boolean; message: string; gift: PublicGiftInfo }>(
+    `api/v1/payments/gifts/${encodeURIComponent(code.trim().toUpperCase())}/claim/`,
+    { method: 'POST' }
+  );
 }
