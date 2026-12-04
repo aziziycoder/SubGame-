@@ -40,7 +40,15 @@ export class ApiError extends Error {
   }
 }
 
-async function refreshAccessToken(): Promise<boolean> {
+let refreshPromise: Promise<boolean> | null = null;
+
+async function performTokenRefresh(failedAccessToken: string | null): Promise<boolean> {
+  // Another request or browser tab may have already rotated the tokens while we waited
+  const currentAccess = getAccessToken();
+  if (failedAccessToken && currentAccess && currentAccess !== failedAccessToken) {
+    return true;
+  }
+
   const refresh = localStorage.getItem('subgame_refresh_token');
   if (!refresh) return false;
 
@@ -57,8 +65,36 @@ async function refreshAccessToken(): Promise<boolean> {
   return true;
 }
 
-function send(url: string, options: RequestInit): Promise<Response> {
-  const token = getAccessToken();
+/**
+ * Deduplicates concurrent token refreshes both within a single tab (shared promise)
+ * and across multiple open tabs (Web Locks API), preventing rotated refresh tokens
+ * from being blacklisted by parallel 401 retries.
+ */
+function refreshAccessToken(failedAccessToken: string | null): Promise<boolean> {
+  const currentAccess = getAccessToken();
+  if (failedAccessToken && currentAccess && currentAccess !== failedAccessToken) {
+    return Promise.resolve(true);
+  }
+
+  if (!refreshPromise) {
+    const run = async (): Promise<boolean> => {
+      if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+        return navigator.locks.request('subgame_token_refresh', () =>
+          performTokenRefresh(failedAccessToken)
+        );
+      }
+      return performTokenRefresh(failedAccessToken);
+    };
+
+    refreshPromise = run().finally(() => {
+      refreshPromise = null;
+    });
+  }
+
+  return refreshPromise;
+}
+
+function send(url: string, options: RequestInit, token: string | null = getAccessToken()): Promise<Response> {
   return fetch(url, {
     ...options,
     headers: {
@@ -92,8 +128,9 @@ export async function apiRequest<T = any>(endpoint: string, options: RequestInit
 
   let res: Response;
   try {
-    res = await send(url, options);
-    if (res.status === 401 && (await refreshAccessToken())) {
+    const usedToken = getAccessToken();
+    res = await send(url, options, usedToken);
+    if (res.status === 401 && (await refreshAccessToken(usedToken))) {
       res = await send(url, options);
     }
   } catch {
@@ -171,10 +208,11 @@ export async function uploadAdminFile(
   folder: string,
   onProgress: (percent: number) => void
 ): Promise<UploadedFile> {
+  const usedToken = getAccessToken();
   try {
     return await uploadOnce(file, folder, onProgress);
   } catch (err) {
-    if (err instanceof ApiError && err.status === 401 && (await refreshAccessToken())) {
+    if (err instanceof ApiError && err.status === 401 && (await refreshAccessToken(usedToken))) {
       return uploadOnce(file, folder, onProgress);
     }
     throw err;
