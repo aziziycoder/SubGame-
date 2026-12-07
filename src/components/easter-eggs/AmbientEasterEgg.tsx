@@ -5,6 +5,7 @@ type AmbientEffect = React.ComponentType;
 /** Add a game here, keyed by its slug, for an effect that plays on its own while the page is open. */
 const AMBIENT_EFFECTS: Record<string, () => Promise<AmbientEffect>> = {
   'red-dead-redemption': () => import('./Tumbleweed').then((m) => m.Tumbleweed),
+  'ghost-of-tsushima-director-s-cut': () => import('./GuidingWind').then((m) => m.GuidingWind),
 };
 
 /** Loads after the page has settled, so the effect never competes with the page itself. */

@@ -408,8 +408,8 @@ export const GameDetailPage: React.FC = () => {
 
               {/* Primary Action Buttons Bar */}
               <div className="pt-2 sm:pt-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5">
-                {/* Main Action Button */}
-                <div className="w-full sm:w-auto">
+                {/* Main Action Button (easter eggs such as the guiding wind aim at it) */}
+                <div className="w-full sm:w-auto" data-primary-action>
                   {game.subtitleStatus === 'Tayyor' ? (
                     game.hasDubbing && !(hasSubLicense && hasDubLicense) ? (
                       <button
