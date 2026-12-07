@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { SEO } from '../components/common/SEO';
-import { Search, ThumbsUp, Check, ExternalLink, Loader2, Trophy, AlertTriangle, Vote, X, Plus, Users } from 'lucide-react';
+import { Search, ThumbsUp, Check, ExternalLink, Loader2, Trophy, AlertTriangle, Vote, X, Plus, Users, HeartHandshake } from 'lucide-react';
 import { SteamLogo } from '../components/common/BrandLogos';
+import { DonationProgress } from '../components/suggestions/DonationProgress';
+import { DonationModal, type DonationTarget } from '../components/suggestions/DonationModal';
 import { useAuth } from '../context/AuthContext';
-import { ApiError } from '../services/apiClient';
+import { ApiError, getAccessToken } from '../services/apiClient';
 import {
   getTranslationRequests,
   removeVote,
@@ -88,6 +90,7 @@ interface GameRowProps {
   rank?: number | null;
   meta: React.ReactNode;
   action: React.ReactNode;
+  footer?: React.ReactNode;
   className?: string;
 }
 
@@ -96,50 +99,58 @@ interface GameRowProps {
  * beside the image and the meta line and action share the row below it; from `sm` the
  * action moves to the right-hand side and the rank gets its own column.
  */
-const GameRow: React.FC<GameRowProps> = ({ id, imageUrl, title, rank, meta, action, className = '' }) => {
+const GameRow: React.FC<GameRowProps> = ({ id, imageUrl, title, rank, meta, action, footer, className = '' }) => {
   const hasRank = rank !== null && rank !== undefined;
   const rankStyle = hasRank ? RANK_STYLES[rank] ?? 'bg-[#2A3245] text-gray-200' : '';
   return (
-    <li id={id} className={`flex gap-3 sm:gap-4 ${className}`}>
-      {hasRank && (
-        <span
-          className={`hidden sm:flex w-8 self-center justify-center text-xl font-black tabular-nums shrink-0 ${
-            rank === 1 ? 'text-amber-400' : rank <= 3 ? 'text-gray-200' : 'text-gray-500'
-          }`}
-        >
-          {rank}
-        </span>
-      )}
-      <div className="relative w-24 min-[400px]:w-28 sm:w-36 shrink-0 self-start sm:self-center">
-        <img
-          src={imageUrl}
-          alt=""
-          loading="lazy"
-          className="w-full aspect-[460/215] object-cover rounded-lg bg-[#0B0D12] border border-[#2A3245]"
-        />
+    <li id={id} className={`flex flex-col gap-3 ${className}`}>
+      <div className="flex gap-3 sm:gap-4">
         {hasRank && (
           <span
-            className={`sm:hidden absolute -top-2 -left-2 min-w-6 h-6 px-1.5 rounded-full text-[11px] font-black tabular-nums flex items-center justify-center shadow-md ring-2 ring-[#141821] ${rankStyle}`}
+            className={`hidden sm:flex w-8 self-center justify-center text-xl font-black tabular-nums shrink-0 ${
+              rank === 1 ? 'text-amber-400' : rank <= 3 ? 'text-gray-200' : 'text-gray-500'
+            }`}
           >
             {rank}
           </span>
         )}
-      </div>
-      <div className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto] content-center gap-x-3 gap-y-2 sm:gap-y-1">
-        <p className="col-span-2 sm:col-span-1 text-sm sm:text-base font-bold leading-snug line-clamp-2 break-words">
-          {title}
-        </p>
-        <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1 self-center sm:col-start-1 sm:row-start-2">
-          {meta}
+        <div className="relative w-24 min-[400px]:w-28 sm:w-36 shrink-0 self-start sm:self-center">
+          <img
+            src={imageUrl}
+            alt=""
+            loading="lazy"
+            className="w-full aspect-[460/215] object-cover rounded-lg bg-[#0B0D12] border border-[#2A3245]"
+          />
+          {hasRank && (
+            <span
+              className={`sm:hidden absolute -top-2 -left-2 min-w-6 h-6 px-1.5 rounded-full text-[11px] font-black tabular-nums flex items-center justify-center shadow-md ring-2 ring-[#141821] ${rankStyle}`}
+            >
+              {rank}
+            </span>
+          )}
         </div>
-        <div className="flex justify-end self-center sm:col-start-2 sm:row-start-1 sm:row-span-2">{action}</div>
+        <div className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto] content-center gap-x-3 gap-y-2 sm:gap-y-1">
+          <p className="col-span-2 sm:col-span-1 text-sm sm:text-base font-bold leading-snug line-clamp-2 break-words">
+            {title}
+          </p>
+          <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1 self-center sm:col-start-1 sm:row-start-2">
+            {meta}
+          </div>
+          <div className="flex items-center justify-end gap-1.5 self-center sm:col-start-2 sm:row-start-1 sm:row-span-2">{action}</div>
+        </div>
       </div>
+      {footer && (
+        <div className={hasRank ? 'sm:pl-12' : ''}>
+          {footer}
+        </div>
+      )}
     </li>
   );
 };
 
 export const SuggestionsPage: React.FC = () => {
   const { user, signInWithGoogle } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [query, setQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SteamSearchResult[]>([]);
@@ -157,12 +168,32 @@ export const SuggestionsPage: React.FC = () => {
 
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [donationTarget, setDonationTarget] = useState<DonationTarget | null>(null);
 
-  // Confirms a vote, so people see their game actually landed in the ranking.
+  // Confirms a vote or donation, so people see their game actually landed in the ranking.
   const [toast, setToast] = useState<{ text: string; requestId: number } | null>(null);
   const [highlightId, setHighlightId] = useState<number | null>(null);
   const searchSectionRef = useRef<HTMLElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (searchParams.get('donation') !== 'success') return;
+    const reqId = Number(searchParams.get('requestId') || 0);
+    const next = new URLSearchParams(searchParams);
+    next.delete('donation');
+    next.delete('orderId');
+    next.delete('requestId');
+    next.delete('payment_status');
+    next.delete('payment_id');
+    setSearchParams(next, { replace: true });
+
+    if (reqId > 0) {
+      setToast({ text: 'Donatingiz uchun rahmat! Natijalar yangilanmoqda.', requestId: reqId });
+      setHighlightId(reqId);
+    } else {
+      setToast({ text: 'Donatingiz muvaffaqiyatli qabul qilindi! Rahmat!', requestId: 0 });
+    }
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     if (!toast) return;
@@ -273,6 +304,17 @@ export const SuggestionsPage: React.FC = () => {
     } finally {
       setPendingKey(null);
     }
+  };
+
+  const openDonateModal = async (target: DonationTarget) => {
+    if (!getAccessToken() && !user) {
+      try {
+        await signInWithGoogle();
+      } catch {
+        return;
+      }
+    }
+    setDonationTarget(target);
   };
 
   const showSearch = query.trim().length >= MIN_QUERY_LENGTH;
@@ -431,14 +473,46 @@ export const SuggestionsPage: React.FC = () => {
                               <span>Ochish</span>
                             </Link>
                           ) : closed ? null : (
-                            <VoteButton
-                              votes={request?.votes ?? 0}
-                              hasVoted={Boolean(request?.hasVoted)}
-                              isNew={!request}
-                              pending={pendingKey === String(item.steamAppId)}
-                              onClick={() => toggleVote(item.steamAppId, request, item.title)}
-                            />
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void openDonateModal({
+                                    requestId: request?.id,
+                                    steamAppId: item.steamAppId,
+                                    title: item.title,
+                                    imageUrl: item.imageUrl,
+                                    donatedAmount: request?.donatedAmount ?? 0,
+                                    donationGoal: request?.donationGoal ?? 100000,
+                                    donationPercent: request?.donationPercent ?? 0,
+                                    isFunded: Boolean(request?.isFunded),
+                                  })
+                                }
+                                title="Tarjima uchun donat qilish"
+                                className="inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-3 rounded-xl text-xs sm:text-sm font-bold border border-amber-400/40 bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 transition-all cursor-pointer shrink-0"
+                              >
+                                <HeartHandshake className="w-4 h-4 shrink-0" />
+                                <span className="hidden sm:inline">Donat</span>
+                              </button>
+                              <VoteButton
+                                votes={request?.votes ?? 0}
+                                hasVoted={Boolean(request?.hasVoted)}
+                                isNew={!request}
+                                pending={pendingKey === String(item.steamAppId)}
+                                onClick={() => toggleVote(item.steamAppId, request, item.title)}
+                              />
+                            </>
                           )
+                        }
+                        footer={
+                          request && !closed ? (
+                            <DonationProgress
+                              donatedAmount={request.donatedAmount}
+                              donationGoal={request.donationGoal}
+                              donationPercent={request.donationPercent}
+                              isFunded={request.isFunded}
+                            />
+                          ) : undefined
                         }
                       />
                     );
@@ -545,15 +619,45 @@ export const SuggestionsPage: React.FC = () => {
                     }
                     action={
                       canVote ? (
-                        <VoteButton
-                          votes={item.votes}
-                          hasVoted={item.hasVoted}
-                          pending={pendingKey === String(item.steamAppId)}
-                          onClick={() => toggleVote(item.steamAppId, item, item.title)}
-                        />
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void openDonateModal({
+                                requestId: item.id,
+                                steamAppId: item.steamAppId,
+                                title: item.title,
+                                imageUrl: item.imageUrl,
+                                donatedAmount: item.donatedAmount,
+                                donationGoal: item.donationGoal,
+                                donationPercent: item.donationPercent,
+                                isFunded: item.isFunded,
+                              })
+                            }
+                            title="Tarjima uchun donat qilish"
+                            className="inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-3 rounded-xl text-xs sm:text-sm font-bold border border-amber-400/40 bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 transition-all cursor-pointer shrink-0"
+                          >
+                            <HeartHandshake className="w-4 h-4 shrink-0" />
+                            <span className="hidden min-[420px]:inline">Donat</span>
+                          </button>
+                          <VoteButton
+                            votes={item.votes}
+                            hasVoted={item.hasVoted}
+                            pending={pendingKey === String(item.steamAppId)}
+                            onClick={() => toggleVote(item.steamAppId, item, item.title)}
+                          />
+                        </>
                       ) : (
                         <span className="text-xs text-gray-400 tabular-nums">{item.votes} ovoz</span>
                       )
+                    }
+                    footer={
+                      <DonationProgress
+                        donatedAmount={item.donatedAmount}
+                        donationGoal={item.donationGoal}
+                        donationPercent={item.donationPercent}
+                        isFunded={item.isFunded}
+                      />
                     }
                   />
                 );
@@ -589,13 +693,15 @@ export const SuggestionsPage: React.FC = () => {
         >
           <Check className="w-5 h-5 text-[#A3E635] shrink-0" />
           <p className="flex-1 min-w-0 text-sm text-white">{toast.text}</p>
-          <button
-            type="button"
-            onClick={() => showInRanking(toast.requestId)}
-            className="shrink-0 h-9 px-3 rounded-xl bg-[#A3E635] text-[#0B0D12] text-xs font-bold cursor-pointer hover:bg-[#84CC16]"
-          >
-            Ko‘rish
-          </button>
+          {toast.requestId > 0 && (
+            <button
+              type="button"
+              onClick={() => showInRanking(toast.requestId)}
+              className="shrink-0 h-9 px-3 rounded-xl bg-[#A3E635] text-[#0B0D12] text-xs font-bold cursor-pointer hover:bg-[#84CC16]"
+            >
+              Ko‘rish
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setToast(null)}
@@ -605,6 +711,13 @@ export const SuggestionsPage: React.FC = () => {
             <X className="w-4 h-4" />
           </button>
         </div>
+      )}
+
+      {donationTarget && (
+        <DonationModal
+          target={donationTarget}
+          onClose={() => setDonationTarget(null)}
+        />
       )}
     </div>
   );
