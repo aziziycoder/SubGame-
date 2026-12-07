@@ -57,6 +57,8 @@ const AboutPage = lazyWithRetry(loadAboutPage);
 const FavoritesPage = lazyWithRetry(loadFavoritesPage);
 const LauncherPage = lazyWithRetry(loadLauncherPage);
 const ConnectLauncherPage = lazyWithRetry(() => import('./pages/ConnectLauncherPage').then((m) => ({ default: m.ConnectLauncherPage })));
+const GiftClaimPage = lazyWithRetry(() => import('./pages/GiftClaimPage').then((m) => ({ default: m.GiftClaimPage })));
+const MyGiftsPage = lazyWithRetry(() => import('./pages/MyGiftsPage').then((m) => ({ default: m.MyGiftsPage })));
 const AdminPage = lazyWithRetry(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
@@ -109,6 +111,8 @@ const AppContent: React.FC = () => {
               <Route path="/suggestions" element={<SuggestionsPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/favorites" element={<FavoritesPage />} />
+              <Route path="/gifts" element={<MyGiftsPage />} />
+              <Route path="/gift/:code" element={<GiftClaimPage />} />
               <Route
                 path="/admin"
                 element={
