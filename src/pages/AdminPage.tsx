@@ -61,6 +61,54 @@ function toDirectDownloadUrl(raw: string): string {
   return val;
 }
 
+/**
+ * Launcher target: folder + file list. Long lists (e.g. CoD MWR: 28 .ff files) collapse to the
+ * first files plus a "+N ta fayl" toggle so they never stretch the table.
+ */
+const LauncherTargetFiles: React.FC<{ dir?: string; files?: string; preview?: number }> = ({
+  dir,
+  files,
+  preview = 2,
+}) => {
+  const [expanded, setExpanded] = useState(false);
+  const list = (files || 'tt01.pc')
+    .split(/[,;|]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const hidden = list.length - preview;
+  const shown = expanded || hidden <= 0 ? list : list.slice(0, preview);
+
+  return (
+    <div className="min-w-0 font-mono text-[11px]">
+      <div className="flex items-center gap-1.5 text-amber-400">
+        <HardDrive className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+        <span className="truncate">{dir || 'TRTEXT'}</span>
+        <span className="text-gray-500">/</span>
+        {list.length > 1 && <span className="text-[10px] text-gray-500 whitespace-nowrap">{list.length} ta fayl</span>}
+      </div>
+      <div className="mt-1.5 flex flex-wrap gap-1" title={list.join('\n')}>
+        {shown.map((f) => (
+          <span
+            key={f}
+            className="px-1.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-semibold break-all"
+          >
+            {f}
+          </span>
+        ))}
+        {hidden > 0 && (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="px-1.5 py-0.5 rounded-md bg-[#0B0D12] border border-[#2A3245] text-gray-400 hover:text-white hover:border-gray-500 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            {expanded ? 'Yig‘ish' : `+${hidden} ta fayl`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
 export const AdminPage: React.FC = () => {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'dashboard' | 'games' | 'sliders' | 'users' | 'licenses' | 'requests'>('dashboard');
@@ -1076,12 +1124,10 @@ export const AdminPage: React.FC = () => {
                       <span className="w-1.5 h-1.5 rounded-full bg-current" />
                       {game.subtitleStatus} ({game.subtitleVersion || 'v1.0.0'})
                     </span>
-                    <span className="font-mono text-[11px] min-w-0 break-all">
-                      <span className="text-amber-400">{game.targetRelativeDir || 'TRTEXT'}</span>
-                      <span className="text-gray-500">/</span>
-                      <span className="text-emerald-400 font-semibold">{game.targetFileName || 'tt01.pc'}</span>
-                      <span className="text-gray-500"> · {game.defaultExeName || 'Game.exe'}</span>
-                    </span>
+                    <div className="min-w-0 w-full">
+                      <LauncherTargetFiles dir={game.targetRelativeDir} files={game.targetFileName} />
+                      <span className="block mt-1 font-mono text-[11px] text-gray-500">{game.defaultExeName || 'Game.exe'}</span>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-[auto_1fr_auto] gap-2">
@@ -1129,7 +1175,7 @@ export const AdminPage: React.FC = () => {
                   {filteredGames.map((game) => (
                     <tr key={game.id} className="hover:bg-[#1A202C]/50 transition-colors">
                       {/* Title & Cover */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 min-w-[260px]">
                         <div className="flex items-center gap-3">
                           <img
                             src={game.cardImage || game.cover}
@@ -1167,13 +1213,8 @@ export const AdminPage: React.FC = () => {
                       </td>
 
                       {/* Launcher Target */}
-                      <td className="py-3.5 px-4 font-mono text-[11px]">
-                        <div className="flex items-center gap-1.5 text-gray-300">
-                          <HardDrive className="w-3.5 h-3.5 text-gray-500" />
-                          <span className="text-amber-400">{game.targetRelativeDir || 'TRTEXT'}</span>
-                          <span className="text-gray-500">/</span>
-                          <span className="text-emerald-400 font-semibold">{game.targetFileName || 'tt01.pc'}</span>
-                        </div>
+                      <td className="py-3.5 px-4 align-middle w-[34%] max-w-0">
+                        <LauncherTargetFiles dir={game.targetRelativeDir} files={game.targetFileName} />
                       </td>
 
                       {/* Executable */}
