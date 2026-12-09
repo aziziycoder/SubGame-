@@ -180,16 +180,31 @@ export const TranslationRequestManager: React.FC<{ games: Game[] }> = ({ games }
     }
   };
 
+  const openTopDonationModal = () => {
+    if (items.length === 0) return;
+    void openDonationsModal(items[0]);
+  };
+
   return (
     <div className="space-y-5">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold text-white">O‘yin takliflari</h2>
+          <h2 className="text-lg sm:text-xl font-bold text-white">O‘yin takliflari & Donatlar</h2>
           <p className="text-xs text-gray-400 mt-1">
-            Foydalanuvchilar ovoz bergan o‘yinlar, ovozlar soni bo‘yicha. Jami: {count} ta
+            Ovozlar, donat limiti va Taps.uz / qo‘lda kelgan donatlarni boshqarish. Jami: {count} ta
           </p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex flex-col sm:flex-row flex-wrap gap-2">
+          {items.length > 0 && (
+            <button
+              type="button"
+              onClick={openTopDonationModal}
+              className="h-10 px-3.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0B0D12] text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Taps / Qo‘lda donat qo‘shish</span>
+            </button>
+          )}
           <div className="relative">
             <Search className="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -270,7 +285,8 @@ export const TranslationRequestManager: React.FC<{ games: Game[] }> = ({ games }
 
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:flex lg:flex-wrap items-center gap-2">
                 {/* Editable Donation Goal */}
-                <div className="flex items-center gap-1 col-span-2 sm:col-span-1">
+                <div className="flex items-center gap-1.5 col-span-2 sm:col-span-1">
+                  <span className="text-[11px] text-gray-400 whitespace-nowrap">Limit:</span>
                   <input
                     type="number"
                     min={1000}
@@ -280,7 +296,7 @@ export const TranslationRequestManager: React.FC<{ games: Game[] }> = ({ games }
                     disabled={savingId === item.id}
                     aria-label="Donat limiti (so‘m)"
                     title="Donat limiti (so‘m)"
-                    className="h-10 lg:h-9 w-28 px-2.5 rounded-lg bg-[#0B0D12] border border-[#2A3245] focus:border-[#A3E635]/60 text-xs text-white focus:outline-none tabular-nums"
+                    className="h-10 lg:h-9 w-24 px-2.5 rounded-lg bg-[#0B0D12] border border-[#2A3245] focus:border-[#A3E635]/60 text-xs text-white focus:outline-none tabular-nums"
                   />
                   {goalDrafts[item.id] !== undefined && Number(goalDrafts[item.id]) !== item.donationGoal && (
                     <button
@@ -312,8 +328,8 @@ export const TranslationRequestManager: React.FC<{ games: Game[] }> = ({ games }
                   onClick={() => void openDonationsModal(item)}
                   className="h-10 lg:h-9 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-bold cursor-pointer whitespace-nowrap"
                 >
-                  <HeartHandshake className="w-3.5 h-3.5" />
-                  <span>Donatlar</span>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Donat qo‘shish</span>
                 </button>
                 <select
                   value={item.status}
@@ -396,12 +412,51 @@ export const TranslationRequestManager: React.FC<{ games: Game[] }> = ({ games }
             </div>
 
             <div className="p-4 sm:p-5 space-y-4 overflow-y-auto">
+              {/* Quick Game Selector when switching between games */}
+              {items.length > 1 && (
+                <div>
+                  <label className="block text-[11px] font-semibold text-gray-400 mb-1">
+                    O‘yinni tanlang:
+                  </label>
+                  <select
+                    value={donationModalItem.id}
+                    onChange={(e) => {
+                      const nextItem = items.find((row) => row.id === Number(e.target.value));
+                      if (nextItem) void openDonationsModal(nextItem);
+                    }}
+                    className="w-full h-9 px-3 rounded-xl bg-[#0B0D12] border border-[#2A3245] text-xs text-white focus:outline-none focus:border-[#A3E635]/60"
+                  >
+                    {items.map((row) => (
+                      <option key={row.id} value={row.id}>
+                        {row.title} ({row.donatedAmount.toLocaleString('ru-RU')} / {row.donationGoal.toLocaleString('ru-RU')} so‘m)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               {/* Add Manual Donation Form */}
               <form onSubmit={handleAddManualDonation} className="p-3.5 rounded-xl bg-[#0B0D12] border border-[#2A3245] space-y-2.5">
                 <p className="text-xs font-bold text-white flex items-center gap-1.5">
                   <Plus className="w-3.5 h-3.5 text-[#A3E635]" />
-                  Qo‘lda (tashqi) donat qo‘shish
+                  Taps.uz yoki qo‘lda kelgan donatni qo‘shish
                 </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {['Taps.uz orqali donat', 'Karta orqali donat', 'Telegram orqali donat'].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setManualNote(preset)}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-semibold border cursor-pointer transition-colors ${
+                        manualNote === preset
+                          ? 'bg-amber-400/20 text-amber-300 border-amber-400/50'
+                          : 'bg-[#141821] text-gray-400 border-[#2A3245] hover:text-white'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input
                     type="number"
@@ -427,7 +482,7 @@ export const TranslationRequestManager: React.FC<{ games: Game[] }> = ({ games }
                     type="text"
                     value={manualNote}
                     onChange={(e) => setManualNote(e.target.value)}
-                    placeholder="Izoh (masalan: Karta / Telegram donat)"
+                    placeholder="Izoh (masalan: Taps.uz / Karta donat)"
                     maxLength={255}
                     className="flex-1 h-9 px-3 rounded-lg bg-[#141821] border border-[#2A3245] text-xs text-white focus:outline-none focus:border-[#A3E635]/60"
                   />

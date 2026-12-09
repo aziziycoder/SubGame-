@@ -981,7 +981,7 @@ export const AdminPage: React.FC = () => {
             }`}
           >
             <Vote className="w-4 h-4" />
-            <span>O‘yin takliflari</span>
+            <span>Takliflar & Donatlar</span>
           </button>
 
           <button
