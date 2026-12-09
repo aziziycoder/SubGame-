@@ -21,12 +21,27 @@ export interface TranslationRequest {
   status: TranslationRequestStatus;
   votes: number;
   hasVoted: boolean;
+  donationGoal: number;
+  donatedAmount: number;
+  donationPercent: number;
+  isFunded: boolean;
   /** Place in the whole ranking; null when the list was filtered by a search. */
   rank: number | null;
   game: SiteGameSummary | null;
   createdAt: string;
   /** Only sent to admins. */
   adminNote?: string;
+}
+
+export interface TranslationDonation {
+  id: number;
+  requestId: number;
+  donorName: string;
+  donorEmail: string;
+  amount: number;
+  source: 'click' | 'manual';
+  note: string;
+  createdAt: string;
 }
 
 export interface TranslationRequestPage {

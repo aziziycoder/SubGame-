@@ -1,9 +1,23 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ExternalLink, Loader2, Search, Trash2, ThumbsUp, AlertTriangle } from 'lucide-react';
+import {
+  ExternalLink,
+  Loader2,
+  Search,
+  Trash2,
+  ThumbsUp,
+  AlertTriangle,
+  HeartHandshake,
+  Plus,
+  X,
+  Check,
+} from 'lucide-react';
 import type { Game } from '../../types/game';
 import { ApiError } from '../../services/apiClient';
 import {
+  addManualDonation,
+  deleteManualDonation,
   deleteTranslationRequest,
+  getRequestDonations,
   getTranslationRequests,
   updateTranslationRequest,
   type TranslationRequestFilter,
@@ -11,6 +25,7 @@ import {
 import {
   TRANSLATION_REQUEST_STATUS_LABELS,
   steamStoreUrl,
+  type TranslationDonation,
   type TranslationRequest,
   type TranslationRequestStatus,
 } from '../../types/translationRequest';
@@ -39,6 +54,17 @@ export const TranslationRequestManager: React.FC<{ games: Game[] }> = ({ games }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<number | null>(null);
+  const [goalDrafts, setGoalDrafts] = useState<Record<number, string>>({});
+
+  // Donation management modal state
+  const [donationModalItem, setDonationModalItem] = useState<TranslationRequest | null>(null);
+  const [donationsList, setDonationsList] = useState<TranslationDonation[]>([]);
+  const [donationsLoading, setDonationsLoading] = useState(false);
+  const [manualAmount, setManualAmount] = useState('25000');
+  const [manualDonorName, setManualDonorName] = useState('');
+  const [manualNote, setManualNote] = useState('');
+  const [submittingDonation, setSubmittingDonation] = useState(false);
+  const [donationError, setDonationError] = useState<string | null>(null);
 
   const load = useCallback(async (which: TranslationRequestFilter, text: string, nextPage: number) => {
     setLoading(true);
@@ -55,6 +81,66 @@ export const TranslationRequestManager: React.FC<{ games: Game[] }> = ({ games }
       setLoading(false);
     }
   }, []);
+
+  const openDonationsModal = async (item: TranslationRequest) => {
+    setDonationModalItem(item);
+    setDonationError(null);
+    setDonationsLoading(true);
+    try {
+      const data = await getRequestDonations(item.id);
+      setDonationsList(data.donations);
+    } catch (err) {
+      setDonationError(errorText(err));
+    } finally {
+      setDonationsLoading(false);
+    }
+  };
+
+  const handleAddManualDonation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!donationModalItem) return;
+    const amt = parseInt(manualAmount.replace(/[^0-9]/g, ''), 10) || 0;
+    if (amt < 1000) {
+      setDonationError('Donat summasi kamida 1 000 so‘m bo‘lishi kerak.');
+      return;
+    }
+
+    setSubmittingDonation(true);
+    setDonationError(null);
+    try {
+      const res = await addManualDonation(donationModalItem.id, {
+        amount: amt,
+        donorName: manualDonorName.trim(),
+        note: manualNote.trim(),
+      });
+      setDonationsList((prev) => [res.donation, ...prev]);
+      setItems((prev) =>
+        prev.map((row) => (row.id === donationModalItem.id ? { ...res.request, rank: row.rank } : row))
+      );
+      setDonationModalItem((prev) => (prev ? { ...res.request, rank: prev.rank } : null));
+      setManualDonorName('');
+      setManualNote('');
+    } catch (err) {
+      setDonationError(errorText(err));
+    } finally {
+      setSubmittingDonation(false);
+    }
+  };
+
+  const handleDeleteDonation = async (donationId: number) => {
+    if (!donationModalItem || !window.confirm('Ushbu donat yozuvi o‘chirilsinmi?')) return;
+    setDonationError(null);
+    try {
+      const res = await deleteManualDonation(donationId);
+      setDonationsList((prev) => prev.filter((d) => d.id !== donationId));
+      setItems((prev) =>
+        prev.map((row) => (row.id === donationModalItem.id ? { ...res.request, rank: row.rank } : row))
+      );
+      setDonationModalItem((prev) => (prev ? { ...res.request, rank: prev.rank } : null));
+    } catch (err) {
+      setDonationError(errorText(err));
+    }
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => setAppliedSearch(search), 350);
@@ -165,6 +251,10 @@ export const TranslationRequestManager: React.FC<{ games: Game[] }> = ({ games }
                       <ThumbsUp className="w-3.5 h-3.5" />
                       {item.votes}
                     </span>
+                    <span className={`inline-flex items-center gap-1 font-bold ${item.isFunded ? 'text-[#A3E635]' : 'text-amber-300'}`}>
+                      <HeartHandshake className="w-3.5 h-3.5" />
+                      {item.donatedAmount.toLocaleString('ru-RU')} / {item.donationGoal.toLocaleString('ru-RU')} so‘m ({item.donationPercent}%)
+                    </span>
                     <a
                       href={steamStoreUrl(item.steamAppId)}
                       target="_blank"
@@ -179,6 +269,52 @@ export const TranslationRequestManager: React.FC<{ games: Game[] }> = ({ games }
               </div>
 
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:flex lg:flex-wrap items-center gap-2">
+                {/* Editable Donation Goal */}
+                <div className="flex items-center gap-1 col-span-2 sm:col-span-1">
+                  <input
+                    type="number"
+                    min={1000}
+                    step={5000}
+                    value={goalDrafts[item.id] ?? String(item.donationGoal)}
+                    onChange={(e) => setGoalDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                    disabled={savingId === item.id}
+                    aria-label="Donat limiti (so‘m)"
+                    title="Donat limiti (so‘m)"
+                    className="h-10 lg:h-9 w-28 px-2.5 rounded-lg bg-[#0B0D12] border border-[#2A3245] focus:border-[#A3E635]/60 text-xs text-white focus:outline-none tabular-nums"
+                  />
+                  {goalDrafts[item.id] !== undefined && Number(goalDrafts[item.id]) !== item.donationGoal && (
+                    <button
+                      type="button"
+                      disabled={savingId === item.id}
+                      onClick={async () => {
+                        const nextGoal = parseInt(goalDrafts[item.id], 10);
+                        if (!nextGoal || nextGoal < 1000) {
+                          setError('Donat limiti kamida 1 000 so‘m bo‘lishi kerak.');
+                          return;
+                        }
+                        await save(item, { donationGoal: nextGoal });
+                        setGoalDrafts((prev) => {
+                          const copy = { ...prev };
+                          delete copy[item.id];
+                          return copy;
+                        });
+                      }}
+                      title="Limitni saqlash"
+                      className="h-10 w-10 lg:h-9 lg:w-9 flex items-center justify-center rounded-lg bg-[#A3E635] text-[#0B0D12] hover:bg-[#84CC16] cursor-pointer shrink-0"
+                    >
+                      <Check className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void openDonationsModal(item)}
+                  className="h-10 lg:h-9 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-bold cursor-pointer whitespace-nowrap"
+                >
+                  <HeartHandshake className="w-3.5 h-3.5" />
+                  <span>Donatlar</span>
+                </button>
                 <select
                   value={item.status}
                   disabled={savingId === item.id}
@@ -234,6 +370,139 @@ export const TranslationRequestManager: React.FC<{ games: Game[] }> = ({ games }
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             Yana ko‘rsatish
           </button>
+        </div>
+      )}
+
+      {/* Donations Management Modal */}
+      {donationModalItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="fixed inset-0" onClick={() => setDonationModalItem(null)} aria-hidden="true" />
+          <div className="relative z-10 w-full max-w-lg bg-[#141821] border border-[#2A3245] rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            <div className="p-4 sm:p-5 border-b border-[#2A3245] flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-white truncate">{donationModalItem.title}</h3>
+                <p className="text-xs text-amber-300 font-semibold mt-0.5">
+                  To‘plangan: {donationModalItem.donatedAmount.toLocaleString('ru-RU')} /{' '}
+                  {donationModalItem.donationGoal.toLocaleString('ru-RU')} so‘m ({donationModalItem.donationPercent}%)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDonationModalItem(null)}
+                className="p-1.5 rounded-lg text-gray-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 space-y-4 overflow-y-auto">
+              {/* Add Manual Donation Form */}
+              <form onSubmit={handleAddManualDonation} className="p-3.5 rounded-xl bg-[#0B0D12] border border-[#2A3245] space-y-2.5">
+                <p className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <Plus className="w-3.5 h-3.5 text-[#A3E635]" />
+                  Qo‘lda (tashqi) donat qo‘shish
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="number"
+                    min={1000}
+                    step={1000}
+                    required
+                    value={manualAmount}
+                    onChange={(e) => setManualAmount(e.target.value)}
+                    placeholder="Summa (so‘m)"
+                    className="h-9 px-3 rounded-lg bg-[#141821] border border-[#2A3245] text-xs text-white focus:outline-none focus:border-[#A3E635]/60"
+                  />
+                  <input
+                    type="text"
+                    value={manualDonorName}
+                    onChange={(e) => setManualDonorName(e.target.value)}
+                    placeholder="Homiy ismi (ixtiyoriy)"
+                    maxLength={120}
+                    className="h-9 px-3 rounded-lg bg-[#141821] border border-[#2A3245] text-xs text-white focus:outline-none focus:border-[#A3E635]/60"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={manualNote}
+                    onChange={(e) => setManualNote(e.target.value)}
+                    placeholder="Izoh (masalan: Karta / Telegram donat)"
+                    maxLength={255}
+                    className="flex-1 h-9 px-3 rounded-lg bg-[#141821] border border-[#2A3245] text-xs text-white focus:outline-none focus:border-[#A3E635]/60"
+                  />
+                  <button
+                    type="submit"
+                    disabled={submittingDonation}
+                    className="h-9 px-4 rounded-lg bg-[#A3E635] hover:bg-[#84CC16] text-[#0B0D12] text-xs font-extrabold cursor-pointer disabled:opacity-60 shrink-0"
+                  >
+                    {submittingDonation ? 'Saqlanmoqda...' : 'Qo‘shish'}
+                  </button>
+                </div>
+              </form>
+
+              {donationError && (
+                <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-300">
+                  {donationError}
+                </div>
+              )}
+
+              {/* Existing Donations List */}
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-gray-300">Donatlar tarixi ({donationsList.length})</p>
+                {donationsLoading ? (
+                  <div className="flex justify-center py-6">
+                    <Loader2 className="w-5 h-5 animate-spin text-gray-500" />
+                  </div>
+                ) : donationsList.length === 0 ? (
+                  <p className="text-xs text-gray-500 py-4 text-center border border-dashed border-[#2A3245] rounded-xl">
+                    Hozircha donatlar yo‘q.
+                  </p>
+                ) : (
+                  <ul className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                    {donationsList.map((d) => (
+                      <li
+                        key={d.id}
+                        className="p-2.5 rounded-xl bg-[#0B0D12] border border-[#2A3245] flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-[#A3E635]">
+                              +{d.amount.toLocaleString('ru-RU')} so‘m
+                            </span>
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                                d.source === 'click'
+                                  ? 'bg-sky-500/15 text-sky-300'
+                                  : 'bg-amber-500/15 text-amber-300'
+                              }`}
+                            >
+                              {d.source === 'click' ? 'Click' : 'Qo‘lda'}
+                            </span>
+                            <span className="text-white font-semibold truncate">{d.donorName}</span>
+                          </div>
+                          {(d.note || d.donorEmail) && (
+                            <p className="text-[11px] text-gray-400 truncate mt-0.5">
+                              {d.donorEmail ? `${d.donorEmail} • ` : ''}
+                              {d.note}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteDonation(d.id)}
+                          title="O‘chirish"
+                          className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/10 cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

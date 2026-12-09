@@ -1,6 +1,7 @@
 import { apiRequest } from './apiClient';
 import type {
   SteamSearchResult,
+  TranslationDonation,
   TranslationRequest,
   TranslationRequestPage,
   TranslationRequestStatus,
@@ -41,7 +42,7 @@ export function removeVote(requestId: number): Promise<{ deleted: boolean; reque
 
 export function updateTranslationRequest(
   requestId: number,
-  changes: { status?: TranslationRequestStatus; gameSlug?: string | null; adminNote?: string }
+  changes: { status?: TranslationRequestStatus; gameSlug?: string | null; adminNote?: string; donationGoal?: number }
 ): Promise<TranslationRequest> {
   return apiRequest<TranslationRequest>(`api/v1/issues/admin/requests/${requestId}/`, {
     method: 'PATCH',
@@ -51,4 +52,47 @@ export function updateTranslationRequest(
 
 export async function deleteTranslationRequest(requestId: number): Promise<void> {
   await apiRequest(`api/v1/issues/admin/requests/${requestId}/`, { method: 'DELETE' });
+}
+
+export interface CreateDonationOrderResult {
+  orderId: string;
+  requestId: number;
+  amount: number;
+  clickUrl: string;
+  isSandbox: boolean;
+}
+
+export function createDonationOrder(params: {
+  requestId?: number;
+  steamAppId?: number;
+  amount: number;
+}): Promise<CreateDonationOrderResult> {
+  return apiRequest<CreateDonationOrderResult>('api/v1/payments/donation/create/', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+}
+
+export function getRequestDonations(requestId: number): Promise<{
+  donations: TranslationDonation[];
+  donatedAmount: number;
+  donationGoal: number;
+}> {
+  return apiRequest(`api/v1/issues/admin/requests/${requestId}/donations/`);
+}
+
+export function addManualDonation(
+  requestId: number,
+  payload: { amount: number; donorName?: string; note?: string }
+): Promise<{ donation: TranslationDonation; request: TranslationRequest }> {
+  return apiRequest(`api/v1/issues/admin/requests/${requestId}/donations/`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteManualDonation(donationId: number): Promise<{ request: TranslationRequest }> {
+  return apiRequest(`api/v1/issues/admin/donations/${donationId}/`, {
+    method: 'DELETE',
+  });
 }
