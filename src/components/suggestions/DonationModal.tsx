@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { X, Loader2, ExternalLink, Lock, HeartHandshake, Sparkles } from 'lucide-react';
+import { X, Loader2, ExternalLink, Lock, HeartHandshake, Sparkles, Copy, Check } from 'lucide-react';
 import { ClickLogo, ClickBadge } from '../common/BrandLogos';
+import { SITE_CONFIG } from '../../config/site';
 import { createDonationOrder } from '../../services/translationRequestsService';
 import { DonationProgress, formatSum } from './DonationProgress';
 
@@ -31,6 +32,14 @@ export const DonationModal: React.FC<DonationModalProps> = ({ target, onClose })
   const [amountInput, setAmountInput] = useState<string>(String(initialAmount));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copiedTitle, setCopiedTitle] = useState(false);
+
+  const handleCopyTitle = () => {
+    navigator.clipboard?.writeText(target.title).then(() => {
+      setCopiedTitle(true);
+      setTimeout(() => setCopiedTitle(false), 2500);
+    });
+  };
 
   const numericAmount = parseInt(amountInput.replace(/[^0-9]/g, ''), 10) || 0;
   const projectedTotal = target.donatedAmount + numericAmount;
@@ -220,6 +229,52 @@ export const DonationModal: React.FC<DonationModalProps> = ({ target, onClose })
             <div className="flex items-center justify-center gap-1.5 text-[10px] text-gray-500">
               <Lock className="w-3 h-3 text-[#A3E635] shrink-0" />
               <span>256-bit shifrlangan xavfsiz to‘lov • Rasmiy Click.uz orqali</span>
+            </div>
+          </div>
+
+          {/* Alternative: Taps.uz Donation Option */}
+          <div className="pt-2 border-t border-[#2A3245] space-y-2.5">
+            <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2.5">
+              <div className="space-y-1">
+                <span className="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+                  <HeartHandshake className="w-4 h-4 shrink-0" />
+                  Taps.uz orqali ham donat qilish mumkin
+                </span>
+                <p className="text-[11px] text-gray-300 leading-relaxed">
+                  Agar Taps.uz orqali pul tashlasangiz, to‘lov izohida (xabarda) albatta{' '}
+                  <strong className="text-white">«{target.title}»</strong> deb qaysi o‘yin uchunligini yozib qoldiring — admin tekshirib hisobga qo‘shadi.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyTitle}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0B0D12] hover:bg-[#1A1F2A] text-gray-200 border border-[#2A3245] text-[11px] font-bold transition-colors cursor-pointer"
+                >
+                  {copiedTitle ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#A3E635]" />
+                      <span className="text-[#A3E635]">O‘yin nomi nusxalandi!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>O‘yin nomini nusxalash</span>
+                    </>
+                  )}
+                </button>
+
+                <a
+                  href={SITE_CONFIG.donationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0B0D12] text-xs font-extrabold transition-colors"
+                >
+                  <span>Taps.uz orqali o‘tish</span>
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                </a>
+              </div>
             </div>
           </div>
         </form>
