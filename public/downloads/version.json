@@ -1,11 +1,11 @@
 {
-  "version": "1.5.6",
+  "version": "1.5.7",
   "downloadUrl": "https://github.com/aziziycoder/subgame-launcher-releases/releases/download/v1.5.6/SubGame.Launcher.1.5.6.exe",
   "minRequiredVersion": "1.4.1",
-  "changelog": "SubGame Launcher 1.5.6: Steam yo‘lini avtomatik aniqlash va Steam tugmasi endi faqat Steam varianti mavjud o‘yinlarda ko‘rinadi va ishlaydi (qolgan o‘yinlarda ko‘rinmaydi).",
+  "changelog": "SubGame Launcher 1.5.7: Steam variantli o‘yinlarni ochganda yuz bergan qora ekran (ReferenceError) xatosi tuzatildi; Steam avtomatik yo‘l qidiruvi endi faqat Steam variantida barqaror ishlaydi.",
   "releaseDate": "2026-12-12",
   "patchUrl": "https://www.subgame.uz/downloads/update-bundle.zip",
   "patchSize": "825 KB",
   "patchBaseVersion": "1.4.1",
-  "highlight": "Faqat Steamga moslangan o‘yinlarda avtomatik Steam yo‘lini topish"
+  "highlight": "Steam variantli o‘yinlarda qora ekran xatosi tuzatildi"
 }
