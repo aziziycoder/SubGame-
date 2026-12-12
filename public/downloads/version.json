@@ -1,11 +1,11 @@
 {
-  "version": "1.5.5",
+  "version": "1.5.6",
   "downloadUrl": "https://github.com/aziziycoder/subgame-launcher-releases/releases/download/v1.5.4/SubGame.Launcher.1.5.4.exe",
   "minRequiredVersion": "1.4.1",
-  "changelog": "SubGame Launcher 1.5.5: Steam o‘yinlarining kompyuterdagi o‘rnini (.exe) avtomatik aniqlash qo‘shildi, shuningdek AC Odyssey uchun SGPATCH2 (fayl oxiridan qo‘shish) va DLC ichki papkalari qo‘llab-quvvatlovi joriy qilindi.",
+  "changelog": "SubGame Launcher 1.5.6: Steam yo‘lini avtomatik aniqlash va Steam tugmasi endi faqat Steam varianti mavjud o‘yinlarda ko‘rinadi va ishlaydi (qolgan o‘yinlarda ko‘rinmaydi).",
   "releaseDate": "2026-12-12",
   "patchUrl": "https://www.subgame.uz/downloads/update-bundle.zip",
   "patchSize": "825 KB",
   "patchBaseVersion": "1.4.1",
-  "highlight": "Steam o‘yinlari yo‘lini avtomatik topish va AC Odyssey (SGPATCH2) qo‘llab-quvvatlovi"
+  "highlight": "Faqat Steamga moslangan o‘yinlarda avtomatik Steam yo‘lini topish"
 }
