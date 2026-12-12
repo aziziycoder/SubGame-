@@ -1,11 +1,11 @@
 {
-  "version": "1.5.4",
+  "version": "1.5.5",
   "downloadUrl": "https://github.com/aziziycoder/subgame-launcher-releases/releases/download/v1.5.4/SubGame.Launcher.1.5.4.exe",
   "minRequiredVersion": "1.4.1",
-  "changelog": "SubGame Launcher 1.5.4: Barcha Steam o‘yinlari (jumladan Hollow Knight Steam versiyasi) Steam orqali avtomatik ishga tushirishga moslandi, shuningdek Steam qayta ishga tushirishda tarjima faylining erta tiklanib qolishi tuzatildi.",
-  "releaseDate": "2026-12-10",
+  "changelog": "SubGame Launcher 1.5.5: Steam o‘yinlarining kompyuterdagi o‘rnini (.exe) avtomatik aniqlash qo‘shildi, shuningdek AC Odyssey uchun SGPATCH2 (fayl oxiridan qo‘shish) va DLC ichki papkalari qo‘llab-quvvatlovi joriy qilindi.",
+  "releaseDate": "2026-12-12",
   "patchUrl": "https://www.subgame.uz/downloads/update-bundle.zip",
-  "patchSize": "821 KB",
+  "patchSize": "825 KB",
   "patchBaseVersion": "1.4.1",
-  "highlight": "Hollow Knight va barcha Steam o‘yinlari uchun avtomatik Steam ishga tushirish"
+  "highlight": "Steam o‘yinlari yo‘lini avtomatik topish va AC Odyssey (SGPATCH2) qo‘llab-quvvatlovi"
 }
