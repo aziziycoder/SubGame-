@@ -1,6 +1,6 @@
 {
   "version": "1.5.6",
-  "downloadUrl": "https://github.com/aziziycoder/subgame-launcher-releases/releases/download/v1.5.4/SubGame.Launcher.1.5.4.exe",
+  "downloadUrl": "https://github.com/aziziycoder/subgame-launcher-releases/releases/download/v1.5.6/SubGame.Launcher.1.5.6.exe",
   "minRequiredVersion": "1.4.1",
   "changelog": "SubGame Launcher 1.5.6: Steam yo‘lini avtomatik aniqlash va Steam tugmasi endi faqat Steam varianti mavjud o‘yinlarda ko‘rinadi va ishlaydi (qolgan o‘yinlarda ko‘rinmaydi).",
   "releaseDate": "2026-12-12",
